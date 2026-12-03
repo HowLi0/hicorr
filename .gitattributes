@@ -1,0 +1,39 @@
+# Line endings.
+#
+# The tree is LF on disk -- every `.rs` file in it was written that way -- and
+# the build is developed on Windows, where `core.autocrlf` defaults to `true`
+# for many installations. Without this, a clone on Windows rewrites every source
+# file to CRLF on checkout and back on commit, which makes `git status` noisy,
+# makes diffs unreadable in review, and makes a `.rs` file's byte count differ
+# between two machines for no reason.
+#
+# `text=auto` normalises on the way in and `eol=lf` normalises on the way out,
+# so the repository and every working tree agree.
+* text=auto eol=lf
+
+# Windows batch and PowerShell files need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary formats: never diff them, never convert them.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.tif binary
+*.tiff binary
+*.ico binary
+*.zip binary
+*.gz binary
+*.7z binary
+*.ptx binary
+*.so binary
+*.dll binary
+*.dylib binary
+*.exe binary
+
+# `Cargo.lock` is generated but committed, and it is regenerated on every build
+# that changes a dependency -- so it is worth marking as generated to keep it
+# out of the review of a change that merely bumped a version.
+Cargo.lock linguist-generated=true

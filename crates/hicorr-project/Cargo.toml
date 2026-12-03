@@ -1,0 +1,17 @@
+[package]
+name = "hicorr-project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "On-disk project model for hicorr -- the single source of truth shared by the GUI and the CLI"
+
+[dependencies]
+hicorr-core = { workspace = true }
+# Only for `csv::{Delimiter, TABLE_PRECISION}` and the `ColorMap` / `MapRange`
+# pair the output settings name. `default-features = false` comes from the
+# workspace table, so this does not drag in the calibration stack.
+hicorr-io = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

@@ -1,0 +1,18 @@
+[package]
+name = "hicorr-sift"
+description = "SIFT feature detection and matching for 2D images and 3D volumes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Exposes the `testutil` module -- synthetic speckle patterns and exact
+# rotations -- to downstream crates.  Off by default.
+testutil = []
+
+[dependencies]
+hicorr-core = { workspace = true }
+rayon = { workspace = true }
+thiserror = { workspace = true }

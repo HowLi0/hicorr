@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hicorr — 3D-DIC</title>
+<!--
+  The design system is `docs/ui/prototype.html`'s, extracted verbatim. It is a
+  separate file so that "the shipped stylesheet is the prototype's" is something
+  a test can check, rather than something a reader has to verify by eye.
+  Everything app-specific goes in `app.css`.
+-->
+<link rel="stylesheet" href="prototype.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<h1 class="sr">hicorr 3D-DIC 桌面应用</h1>
+<div id="app">
+  <nav id="menubar"></nav>
+  <div id="toolbar"></div>
+  <div id="main">
+    <div class="dock">
+      <div class="tabs" data-group="left">
+        <button class="tab active" data-p="lt1">标定</button>
+        <button class="tab" data-p="lt3">散斑</button>
+        <button class="tab" data-p="lt4">图层</button>
+      </div>
+      <div class="tabpane" id="lt1">
+        <!--
+          The 标定 tab: the target's poses and what the solver made of them,
+          and nothing else. The specimen's frames and runs are the 散斑 tab's --
+          one tree holding both made "which images am I about to solve" a
+          question about the specimen.
+        -->
+        <div class="tree" id="tree"></div>
+      </div>
+      <div class="tabpane" id="lt3" hidden>
+        <!--
+          Speckle sequences, one node per import: a specimen measured twice, a
+          different specimen, a different project -- each is its own node with
+          its own frames and its own runs. The target's numbers live in the
+          board dialog (toolbar 标定板), not here; these rows were prototype
+          stubs nothing ever wrote.
+        -->
+        <div class="tree" id="spk-tree"></div>
+      </div>
+      <div class="tabpane" id="lt4" hidden>
+        <!--
+          Real checkboxes, not the prototype's `☑` glyphs. The prototype drew
+          them as text because a static mock-up has no state; here every row
+          drives what a canvas draws, so it has to be a control. The rows are
+          what this build actually renders -- no "右相机图像" in a 2D project,
+          no "位移矢量" before the vector view exists.
+        -->
+        <label class="kv" data-layer="image"><b><input type="checkbox" checked> 图像</b><i></i></label>
+        <label class="kv" data-layer="map"><b><input type="checkbox" checked> 云图</b><i></i></label>
+        <label class="kv" data-layer="roi"><b><input type="checkbox" checked> ROI 轮廓</b><i></i></label>
+        <label class="kv" data-layer="grid"><b><input type="checkbox" checked> POI 网格</b><i id="layer-n"></i></label>
+        <label class="kv" data-layer="subsets"><b><input type="checkbox" checked> 子区窗口</b><i>ROI 内</i></label>
+      </div>
+    </div>
+
+    <div id="center">
+      <div class="vprow">
+        <div class="vp" id="vp-l">
+          <div class="vphead">
+            <span>视口 ① 左相机 Camera-L</span>
+            <span class="badge" id="badge-l">未加载</span>
+          </div>
+          <div class="vpbody" id="body-l">
+            <canvas class="vpcanvas" id="cv-l"></canvas>
+            <div class="overlay" id="ov-l">—</div>
+            <div class="overlay right" data-dlg="D-066">显示设置 ⚙</div>
+          </div>
+        </div>
+        <div class="vp" id="vp-r">
+          <div class="vphead">
+            <span>视口 ② 右相机 Camera-R</span>
+            <span class="badge" id="badge-r">未加载</span>
+          </div>
+          <div class="vpbody" id="body-r">
+            <canvas class="vpcanvas" id="cv-r"></canvas>
+            <div class="overlay" id="ov-r">—</div>
+            <div class="overlay right" data-dlg="D-066">显示设置 ⚙</div>
+          </div>
+        </div>
+      </div>
+      <!-- The handle that sets how much of the centre column the cameras get.
+           Double-click it (or the chevron in the result header) to collapse the
+           result viewport entirely, which is what a user wants when the frame
+           is what they are looking at. -->
+      <div id="vsplit" title="拖动：调整结果视口高度 · 双击：收起 / 展开"></div>
+      <div class="vp" id="vp-result">
+        <div class="vphead">
+          <span>视口 ③ 结果视图</span>
+          <!-- `#result-tabs` is rebuilt by `setStage`: a calibration session has
+               detection views, a speckle session has the cloud views. The
+               buttons here are the speckle set, which is what a window with no
+               calibration starts on. -->
+          <span class="vptools">
+            <span id="result-tabs">
+              <button class="tab" data-r="r3d" title="重建的三维点云，按深度上色">3D 点云</button>
+              <button class="tab active" data-r="rmap">云图</button>
+              <button class="tab" data-r="rvec" title="每个 POI 一支箭头">矢量</button>
+              <button class="tab" data-r="rprof" title="在图上拉一条线，读沿线的值">剖面</button>
+              <button class="tab" data-r="rcurve" title="选中点的值随帧变化">曲线</button>
+            </span>
+            <button class="tab" id="result-collapse" title="收起 / 展开结果视口">▾</button>
+          </span>
+        </div>
+        <div class="vpbody" id="body-result">
+          <canvas class="vpcanvas" id="cv-result"></canvas>
+          <div class="overlay" id="ov-result">尚无计算结果</div>
+          <div class="overlay right" data-dlg="D-062" style="cursor:pointer">云图设置 ⚙</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="tabs" data-group="right">
+        <button class="tab active" data-p="rt0">散斑</button>
+        <button class="tab" data-p="rt1">属性检查器</button>
+        <button class="tab" data-p="rt2">统计</button>
+        <button class="tab" data-p="rt3">图例</button>
+      </div>
+      <!--
+        The speckle side of a 3D project: the two folders, and the way in. It is
+        its own tab rather than a menu item because the folder is something the
+        user needs to *see* while working, not something they set once and
+        remember.
+      -->
+      <div class="tabpane" id="rt0">
+        <div class="sec">
+          <div class="sechead"><span id="spk-title">散斑图像</span><span class="badge" id="spk-badge">未加载</span></div>
+          <div class="kv path"><b>左相机</b><i id="spk-left">—</i></div>
+          <div class="kv path"><b>右相机</b><i id="spk-right">—</i></div>
+          <div class="kv"><b>帧数</b><i id="spk-frames">—</i></div>
+          <button class="btn wide" id="spk-import">导入散斑图像…</button>
+        </div>
+        <div class="sec">
+          <div class="sechead">标定<span class="badge" id="cal-badge">未标定</span></div>
+          <div class="kv"><b>靶面</b><i id="spk-board">—</i></div>
+          <div class="kv"><b>位姿</b><i id="spk-poses">—</i></div>
+          <div class="kv"><b>RMS</b><i id="spk-rms">—</i></div>
+          <div class="kv"><b>基线</b><i id="spk-base">—</i></div>
+          <button class="btn wide" id="cal-board">标定板…</button>
+          <button class="btn wide" id="cal-run">求解标定</button>
+          <button class="btn wide" id="cal-view">查看标定结果</button>
+        </div>
+        <!--
+          The 3D pipeline's own state, which is not a property of the images or
+          of the calibration but of the run.
+
+          A stereo sequence measures the correspondence between the cameras
+          ONCE, at the reference, and then tracks each camera's own image
+          sequence. That is why a frame costs two 2D tracks and a triangulation
+          instead of a 2D track plus an epipolar search. The numbers below are
+          what makes the claim checkable: one stereo-match time for the whole
+          run, one residual per frame, and three stage rows where the search
+          used to sit.
+        -->
+        <div class="sec" id="pipe-sec">
+          <div class="sechead">立体匹配<span class="badge" id="pipe-badge">待运行</span></div>
+          <label class="kv"><b>极线容差</b><i><input id="pipe-tol" type="number" min="0.1" max="20" step="0.1" value="1.5"></i></label>
+          <label class="kv"><b>离群剔除</b><i><input id="pipe-out" type="number" min="0" max="10" step="0.5" value="4"></i></label>
+          <div class="kv"><b>参考态</b><i id="pipe-ref">—</i></div>
+          <div class="kv"><b>参考态点数</b><i id="pipe-refpts">—</i></div>
+          <div class="kv"><b>极线残差</b><i id="pipe-epi">—</i></div>
+          <div class="kv"><b>本帧分段</b><i id="pipe-stages">—</i></div>
+          <div class="hint" id="pipe-note">整段序列只做一次左右稠密匹配；之后每帧是两次独立 2D 跟踪加三角化。极线容差管「横向」错配（单位 px），离群剔除管「沿极线方向」的错峰（单位 σ，0 = 关闭）——后者几何上完全自洽，只有邻域能看出来。</div>
+        </div>
+      </div>
+      <div class="tabpane" id="rt1">
+        <div id="inspector"><div class="empty">在结果表里点一行，或在云图上点一个 POI，查看它的数值。</div></div>
+      </div>
+      <div class="tabpane" id="rt2" hidden>
+        <div id="stats"><div class="empty">尚无计算结果。</div></div>
+      </div>
+      <div class="tabpane" id="rt3" hidden>
+        <div id="legend"><div class="empty">尚无计算结果。</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="tabs" data-group="bottom">
+      <button class="tab active" data-p="bt1">日志</button>
+      <button class="tab" data-p="bt2">进度</button>
+      <button class="tab" data-p="bt3">时间轴</button>
+      <button class="tab" data-p="bt4">结果表</button>
+    </div>
+    <div class="tabpane" id="bt1">
+      <div id="logbody"></div>
+    </div>
+    <div class="tabpane" id="bt2" hidden>
+      <div id="progress"><div class="empty">当前没有后台任务。</div></div>
+    </div>
+    <div class="tabpane" id="bt3" hidden>
+      <div class="tl">
+        <div class="track"><div class="fill" id="tl-fill"></div><div class="head" id="tl-head"></div></div>
+        <div class="zncc" id="zncc"></div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px">
+          <span id="tl-first">帧 —</span><span id="tl-now">未加载</span><span id="tl-last">帧 —</span>
+        </div>
+      </div>
+    </div>
+    <div class="tabpane" id="bt4" hidden>
+      <div id="resulttable"><div class="empty">尚无计算结果。</div></div>
+    </div>
+  </div>
+
+  <div id="statusbar">
+    <span id="sb-state"><i class="dot" style="background:var(--dim)"></i>就绪</span>
+    <span id="sb-camera">无采集设备</span>
+    <span id="sb-frames">未加载序列</span>
+    <span id="sb-points">POI —</span>
+    <span id="sb-rate">—</span>
+    <span id="sb-jobs">后台任务 0</span>
+  </div>
+</div>
+
+<div id="scrim"><div class="dlg" id="dlg"></div></div>
+<div id="tip"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

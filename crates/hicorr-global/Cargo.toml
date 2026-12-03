@@ -1,0 +1,20 @@
+[package]
+name = "hicorr-global"
+description = "Global (finite-element) DIC: a Q4 nodal displacement field, solved by Gauss-Newton over the whole ROI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+serde = ["dep:serde", "hicorr-core/serde"]
+
+[dependencies]
+hicorr-core = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true, optional = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+hicorr-dic = { workspace = true, features = ["testutil"] }

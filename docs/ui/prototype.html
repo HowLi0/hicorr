@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hicorr-studio 界面线框原型 · 3D-DIC</title>
+<style>
+:root{
+  --bg:#F0EFEC; --panel:#FFFFFF; --panel2:#F7F7F5; --border:#D3D1C7; --border2:#B4B2A9;
+  --text:#2C2C2A; --muted:#5F5E5A; --dim:#67665F;
+  --accent:#185FA5; --accent-bg:#E6F1FB; --accent-line:#85B7EB;
+  --ok:#0F6E56; --ok-bg:#E1F5EE; --warn:#854F0B; --warn-bg:#FAEEDA; --err:#A32D2D; --err-bg:#FCEBEB;
+  --vp:#EDEDEA;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#161615; --panel:#232322; --panel2:#1D1D1C; --border:#3D3D3B; --border2:#4E4E4B;
+    --text:#E8E8E4; --muted:#A5A5A0; --dim:#8E8E88;
+    --accent:#85B7EB; --accent-bg:#0C447C; --accent-line:#185FA5;
+    --ok:#5DCAA5; --ok-bg:#04342C; --warn:#EF9F27; --warn-bg:#412402; --err:#F09595; --err-bg:#501313;
+    --vp:#1A1A19;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.55 system-ui,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+#app{display:grid;grid-template-rows:28px 40px 1fr var(--bottom,150px) 24px;height:100%;gap:1px;background:var(--border)}
+
+/* ---------- menu bar ---------- */
+#menubar{background:var(--panel);display:flex;align-items:stretch;padding:0 4px;position:relative;z-index:60}
+.menu{position:relative;display:flex;align-items:center;padding:0 10px;cursor:pointer;white-space:nowrap;font-size:13px}
+.menu:hover,.menu.open{background:var(--accent-bg);color:var(--accent)}
+.dropdown{display:none;position:absolute;top:100%;left:0;min-width:250px;background:var(--panel);
+  border:1px solid var(--border2);border-radius:6px;padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:70}
+.menu.open .dropdown{display:block}
+.dropdown .mi{display:flex;justify-content:space-between;gap:24px;padding:5px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+.dropdown .mi:hover{background:var(--accent-bg);color:var(--accent)}
+.dropdown .mi .k{color:var(--dim);font-size:12px}
+.dropdown .sep{height:1px;background:var(--border);margin:4px 8px}
+.dropdown .grp{padding:4px 12px 2px;color:var(--dim);font-size:11px}
+
+/* ---------- toolbar ---------- */
+#toolbar{background:var(--panel2);display:flex;align-items:center;gap:4px;padding:0 6px;overflow-x:auto}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:32px;
+  border:1px solid transparent;border-radius:6px;cursor:pointer;background:transparent;flex:none}
+.tb:hover{border-color:var(--border2);background:var(--panel)}
+.tb.on{background:var(--accent-bg);border-color:var(--accent-line);color:var(--accent)}
+.tb.off{opacity:.35;cursor:not-allowed}
+.tb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tb span{font-size:9px;line-height:1;margin-top:2px;letter-spacing:-.2px}
+.tbsep{width:1px;height:22px;background:var(--border2);margin:0 3px;flex:none}
+
+/* ---------- main ---------- */
+#main{display:grid;grid-template-columns:220px 1fr 240px;gap:1px;background:var(--border);overflow:hidden}
+.dock{background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border);flex:none;overflow-x:auto}
+.tab{padding:5px 10px;font-size:12px;background:var(--panel2);color:var(--muted);cursor:pointer;white-space:nowrap;border:none}
+.tab.active{background:var(--panel);color:var(--accent);font-weight:500;box-shadow:inset 0 -2px 0 var(--accent)}
+.tab:hover:not(.active){background:var(--panel)}
+.tabpane{padding:8px;overflow:auto;flex:1}
+.tabpane[hidden]{display:none}
+
+.tree{font-size:12.5px;line-height:1.9}
+.tree div{cursor:default;padding-left:2px;border-radius:4px}
+.tree div:hover{background:var(--panel2)}
+.tree .l2{padding-left:16px;color:var(--muted)}
+.tree .l3{padding-left:32px;color:var(--dim)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 4px;border-radius:4px}
+.kv:hover{background:var(--accent-bg);cursor:pointer}
+.kv b{font-weight:400;color:var(--muted)}
+.kv i{font-style:normal;font-variant-numeric:tabular-nums}
+.kv.chg i{color:var(--warn)}
+
+/* center */
+#center{background:var(--vp);display:grid;grid-template-rows:1.05fr 1fr;gap:1px;overflow:hidden}
+.vprow{display:grid;grid-template-columns:1fr 1fr;gap:1px;overflow:hidden}
+.vp{background:var(--panel);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.vphead{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;font-size:12px;
+  background:var(--panel2);border-bottom:1px solid var(--border);flex:none}
+.vphead .badge{font-size:10.5px;color:var(--dim);border:1px solid var(--border2);border-radius:10px;padding:0 6px}
+.vpbody{flex:1;position:relative;background:repeating-conic-gradient(var(--panel2) 0 25%,var(--panel) 0 50%) 0 0/16px 16px}
+.vp.rail{outline:2px solid var(--ok);outline-offset:-2px}
+.overlay{position:absolute;left:8px;top:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+  border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.overlay.right{left:auto;right:8px}
+.roi{position:absolute;border:1.5px dashed var(--accent);border-radius:3px}
+.grid-dots{position:absolute;inset:0;
+  background-image:radial-gradient(var(--accent-line) 1px,transparent 1px);background-size:22px 22px;opacity:.55}
+.cloud{position:absolute;inset:0}
+.axis{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}
+
+/* bottom dock */
+#bottom{background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+#logbody{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11.5px;line-height:1.75;padding:6px 10px;overflow:auto;flex:1}
+#logbody .t{color:var(--dim)}
+#logbody .I{color:var(--text)}
+#logbody .W{color:var(--warn)}
+#logbody .E{color:var(--err)}
+#logbody .D{color:var(--muted)}
+.prog{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:12px}
+.bar{flex:1;height:8px;background:var(--panel2);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);width:42%}
+.tl{padding:8px 12px}
+.tl .track{position:relative;height:26px;background:var(--panel2);border:1px solid var(--border);border-radius:5px}
+.tl .fill{position:absolute;left:0;top:0;bottom:0;width:26%;background:var(--accent-bg);border-right:2px solid var(--accent)}
+.tl .head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--accent);left:26%}
+.tl .zncc{display:flex;gap:2px;align-items:flex-end;height:34px;margin-top:6px}
+.tl .zncc i{flex:1;background:var(--ok);opacity:.55;border-radius:1px}
+.tl .zncc i.bad{background:var(--err);opacity:.8}
+
+/* status bar */
+#statusbar{background:var(--panel2);display:flex;align-items:center;gap:0;font-size:11.5px;color:var(--muted);overflow:hidden}
+#statusbar span{padding:0 10px;border-right:1px solid var(--border);white-space:nowrap}
+#statusbar span:last-child{margin-left:auto;border:none;border-left:1px solid var(--border);color:var(--accent)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:middle}
+
+/* ---------- modal ---------- */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:24px}
+#scrim.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--border2);border-radius:10px;width:min(760px,100%);
+  max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg header{padding:12px 18px;border-bottom:1px solid var(--border);flex:none}
+.dlg header h3{margin:0;font-size:14px;font-weight:500}
+.dlg header p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.dlg .tabs{margin:0}
+.dlg .body{padding:14px 18px;overflow:auto;flex:1}
+.dlg footer{padding:10px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex:none;flex-wrap:wrap}
+.dlg footer .sp{flex:1}
+.btn{padding:5px 14px;border:1px solid var(--border2);border-radius:6px;background:transparent;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn.primary:hover{opacity:.88;color:var(--panel)}
+.btn.danger{background:var(--err);border-color:var(--err);color:var(--panel)}
+.grp{margin:0 0 16px}
+.grp>h4{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--muted);text-transform:none;
+  border-bottom:1px solid var(--border);padding-bottom:5px}
+.f{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;padding:4px 0}
+.f>label{font-size:12.5px;color:var(--muted)}
+.f .ctl{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.f input[type=text],.f input[type=number],.f select,.f textarea{
+  background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:4px 8px;min-width:0;width:100%;max-width:280px}
+.f input[type=number]{max-width:110px}
+.f textarea{max-width:100%;min-height:60px;font-family:inherit}
+.f input[type=range]{max-width:200px}
+.f .unit{font-size:11.5px;color:var(--dim);white-space:nowrap}
+.f .hint{font-size:11.5px;color:var(--dim);flex-basis:100%}
+.f .ro{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--text)}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.note{font-size:12px;border-radius:6px;padding:7px 10px;margin:6px 0;border:1px solid}
+.note.w{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.note.e{background:var(--err-bg);border-color:var(--err);color:var(--err)}
+.note.i{background:var(--accent-bg);border-color:var(--accent-line);color:var(--accent)}
+table.mini{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
+table.mini th,table.mini td{border:1px solid var(--border);padding:4px 8px;text-align:left}
+table.mini th{background:var(--panel2);font-weight:500;color:var(--muted)}
+.wizsteps{display:flex;gap:6px;padding:0 0 10px;flex-wrap:wrap}
+.wizsteps b{font-size:11.5px;font-weight:400;padding:3px 10px;border-radius:12px;background:var(--panel2);color:var(--muted);border:1px solid var(--border)}
+.wizsteps b.on{background:var(--accent-bg);color:var(--accent);border-color:var(--accent-line)}
+#tip{position:fixed;z-index:300;background:var(--panel);border:1px solid var(--border2);border-radius:6px;
+  padding:6px 10px;font-size:12px;max-width:340px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25);color:var(--text)}
+#hint{position:fixed;right:14px;bottom:34px;z-index:100;background:var(--panel);border:1px solid var(--border2);
+  border-radius:8px;padding:8px 12px;font-size:12px;color:var(--muted);max-width:290px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#hint b{color:var(--text);font-weight:500}
+</style>
+</head>
+<body>
+<h1 class="sr">hicorr-studio 3D-DIC 软件界面线框原型：可点击菜单与工具栏查看每个按钮的对话框</h1>
+<div id="app">
+  <nav id="menubar"></nav>
+  <div id="toolbar"></div>
+  <div id="main">
+    <div class="dock">
+      <div class="tabs" data-group="left">
+        <button class="tab active" data-p="lt1">项目树</button>
+        <button class="tab" data-p="lt2">计算参数</button>
+        <button class="tab" data-p="lt3">标定板</button>
+        <button class="tab" data-p="lt4">图层</button>
+      </div>
+      <div class="tabpane" id="lt1">
+        <div class="tree">
+          <div>▾ 铝合金拉伸试验 A03</div>
+          <div class="l2">▾ 图像序列 (500 帧)</div>
+          <div class="l3">frame_000000.tif · L/R</div>
+          <div class="l3">frame_000001.tif · L/R</div>
+          <div class="l3">… 498 帧</div>
+          <div class="l2">▾ 标定</div>
+          <div class="l3">stereo_calib.yml ✓ RMS 0.21 px</div>
+          <div class="l3">标定板 · 棋盘格 9×12 @10mm</div>
+          <div class="l2">▾ DIC 结果</div>
+          <div class="l3">POI 1024 · 有效 1003</div>
+          <div class="l3">3D 重构 · 1003 点</div>
+          <div class="l2">▸ 报告</div>
+          <div class="l2">▸ 配置文件</div>
+        </div>
+      </div>
+      <div class="tabpane" id="lt2" hidden>
+        <div class="kv" data-dlg="D-050"><b>子区半径 RX, RY</b><i>20, 20 px</i></div>
+        <div class="kv" data-dlg="D-050"><b>立体子区</b><i>16, 16 px</i></div>
+        <div class="kv" data-dlg="D-050"><b>初始猜测</b><i>FFT-CC</i></div>
+        <div class="kv" data-dlg="D-050"><b>插值方法</b><i>精确 B 样条</i></div>
+        <div class="kv" data-dlg="D-050"><b>细化方法</b><i>IC-GN 一阶</i></div>
+        <div class="kv chg" data-dlg="D-050"><b>收敛阈值</b><i>1e-4</i></div>
+        <div class="kv" data-dlg="D-050"><b>最大迭代</b><i>30</i></div>
+        <div class="kv" data-dlg="D-050"><b>有效 ZNCC 阈值</b><i>0.90</i></div>
+        <div class="kv" data-dlg="D-056"><b>极线搜索 半径/步长</b><i>30 / 5 px</i></div>
+        <div class="kv" data-dlg="D-057"><b>应变邻域半径</b><i>40 px</i></div>
+        <div class="kv" data-dlg="D-057"><b>最小邻居数</b><i>5</i></div>
+        <div class="kv" data-dlg="D-055"><b>帧预算</b><i>33.3 ms (30 fps)</i></div>
+        <div class="kv" data-dlg="D-050"><b>计算设备</b><i>自动</i></div>
+        <p class="hint" style="font-size:11.5px;color:var(--dim);margin-top:10px">
+          本面板为只读回显。点击任意一行打开对应对话框进行编辑。</p>
+      </div>
+      <div class="tabpane" id="lt3" hidden>
+        <div class="kv" data-dlg="D-040"><b>类型</b><i>棋盘格</i></div>
+        <div class="kv" data-dlg="D-040"><b>方格数 行×列</b><i>9 × 12</i></div>
+        <div class="kv" data-dlg="D-040"><b>方格边长</b><i>10.0 mm</i></div>
+        <div class="kv" data-dlg="D-040"><b>特征角点数</b><i>8 × 11 = 88</i></div>
+        <div class="kv" data-dlg="D-044"><b>标定 RMS</b><i>0.21 px</i></div>
+      </div>
+      <div class="tabpane" id="lt4" hidden>
+        <div class="kv"><b>☑ 左相机图像</b><i>100%</i></div>
+        <div class="kv"><b>☑ 右相机图像</b><i>100%</i></div>
+        <div class="kv"><b>☑ ROI 轮廓</b><i>100%</i></div>
+        <div class="kv"><b>☑ POI 网格</b><i>70%</i></div>
+        <div class="kv"><b>☑ 云图 u</b><i>100%</i></div>
+        <div class="kv"><b>☐ 位移矢量</b><i>100%</i></div>
+        <div class="kv" data-dlg="D-067" style="color:var(--accent)"><b>管理图层…</b><i></i></div>
+      </div>
+    </div>
+
+    <div id="center">
+      <div class="vprow">
+        <div class="vp rail">
+          <div class="vphead"><span>视口 ① 左相机 Camera-L</span><span class="badge">参考帧</span></div>
+          <div class="vpbody">
+            <div class="roi" style="left:26%;top:22%;width:48%;height:52%"></div>
+            <div class="grid-dots" style="left:26%;top:22%;width:48%;height:52%"></div>
+            <div class="overlay">zoom 100% · (512, 384) · 12 bit</div>
+            <div class="overlay right" data-dlg="D-066" style="cursor:pointer">显示设置 ⚙</div>
+          </div>
+        </div>
+        <div class="vp">
+          <div class="vphead"><span>视口 ② 右相机 Camera-R</span><span class="badge">第 128 帧</span></div>
+          <div class="vpbody">
+            <div class="roi" style="left:22%;top:24%;width:48%;height:52%"></div>
+            <div class="overlay">zoom 100% · (486, 390) · 视差 31.4 px</div>
+          </div>
+        </div>
+      </div>
+      <div class="vp">
+        <div class="vphead">
+          <span>视口 ③ 结果视图</span>
+          <span style="display:flex;gap:1px">
+            <button class="tab active" data-r="r3d">3D 重构</button>
+            <button class="tab" data-r="rmap">云图</button>
+            <button class="tab" data-r="rvec">矢量</button>
+            <button class="tab" data-r="rprof">剖面</button>
+            <button class="tab" data-r="rcurve">曲线</button>
+          </span>
+        </div>
+        <div class="vpbody" style="background:var(--panel)">
+          <svg class="cloud" viewBox="0 0 640 200" preserveAspectRatio="none" aria-hidden="true">
+            <g fill="none" stroke-width="1">
+              <path d="M40 40 L560 30 L600 170 L80 180 Z" stroke="var(--border)"/>
+              <g stroke="var(--accent-line)" opacity=".8">
+                <path d="M120 52 L200 48 M200 48 L280 44 M280 44 L360 41 M360 41 L440 38 M440 38 L520 35"/>
+                <path d="M140 90 L220 85 M220 85 L300 80 M300 80 L380 76 M380 76 L460 72"/>
+                <path d="M160 128 L240 122 M240 122 L320 116 M320 116 L400 111 M400 111 L480 106"/>
+              </g>
+              <g fill="var(--accent)">
+                <circle cx="150" cy="55" r="2.2"/><circle cx="230" cy="51" r="2.2"/><circle cx="310" cy="47" r="2.2"/>
+                <circle cx="390" cy="44" r="2.2"/><circle cx="470" cy="40" r="2.2"/>
+                <circle cx="170" cy="93" r="2.2"/><circle cx="250" cy="88" r="2.2"/><circle cx="330" cy="83" r="2.2"/>
+                <circle cx="410" cy="79" r="2.2"/><circle cx="490" cy="75" r="2.2"/>
+                <circle cx="190" cy="131" r="2.2"/><circle cx="270" cy="125" r="2.2"/><circle cx="350" cy="119" r="2.2"/>
+                <circle cx="430" cy="114" r="2.2"/><circle cx="510" cy="109" r="2.2"/>
+              </g>
+            </g>
+          </svg>
+          <div class="overlay">着色变量 u · 范围 −0.42 … 2.87 mm · 1003 点</div>
+          <div class="overlay right" data-dlg="D-061" style="cursor:pointer">3D 视图设置 ⚙</div>
+          <div class="axis">X → / Y ↑ / Z ↗ &nbsp; 比例尺 10 mm</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="tabs" data-group="right">
+        <button class="tab active" data-p="rt1">属性检查器</button>
+        <button class="tab" data-p="rt2">统计</button>
+        <button class="tab" data-p="rt3">图例</button>
+      </div>
+      <div class="tabpane" id="rt1">
+        <div class="kv"><b>POI #417</b><i></i></div>
+        <div class="kv"><b>x, y</b><i>512.00, 384.00</i></div>
+        <div class="kv"><b>u</b><i>+1.2384 px</i></div>
+        <div class="kv"><b>v</b><i>−0.4721 px</i></div>
+        <div class="kv"><b>w</b><i>+0.0813 mm</i></div>
+        <div class="kv"><b>ZNCC (temporal)</b><i>0.9987</i></div>
+        <div class="kv"><b>ZNCC R1R2</b><i>0.9912</i></div>
+        <div class="kv"><b>exx</b><i>412 µε</i></div>
+        <div class="kv"><b>eyy</b><i>−88 µε</i></div>
+        <div class="kv"><b>迭代次数</b><i>4</i></div>
+        <div class="kv"><b>Δp 终值</b><i>3.1e-5</i></div>
+        <div class="kv"><b>状态</b><i style="color:var(--ok)">有效</i></div>
+      </div>
+      <div class="tabpane" id="rt2" hidden>
+        <div class="kv"><b>POI 总数</b><i>1024</i></div>
+        <div class="kv"><b>有效点</b><i>1003 (97.9%)</i></div>
+        <div class="kv"><b>平均 ZNCC</b><i>0.9943</i></div>
+        <div class="kv"><b>最小 ZNCC</b><i>0.8120</i></div>
+        <div class="kv"><b>位移范围 u</b><i>−0.42 … 2.87 mm</i></div>
+        <div class="kv"><b>位移范围 v</b><i>−0.11 … 0.63 mm</i></div>
+        <div class="kv"><b>耗时 · 初值</b><i>41.2 ms</i></div>
+        <div class="kv"><b>耗时 · 细化</b><i>186.5 ms</i></div>
+        <div class="kv"><b>耗时 · 立体</b><i>304.8 ms</i></div>
+        <div class="kv"><b>耗时 · 应变</b><i>22.1 ms</i></div>
+        <div class="kv"><b>P99 帧延迟</b><i>96 ms</i></div>
+      </div>
+      <div class="tabpane" id="rt3" hidden>
+        <svg viewBox="0 0 120 200" style="width:100%;max-width:120px" aria-hidden="true">
+          <defs>
+            <linearGradient id="jet" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#00007F"/><stop offset="25%" stop-color="#0000FF"/>
+              <stop offset="50%" stop-color="#00FFFF"/><stop offset="75%" stop-color="#FFFF00"/>
+              <stop offset="100%" stop-color="#7F0000"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="26" height="170" fill="url(#jet)" stroke="var(--border)"/>
+          <g font-size="11" fill="var(--muted)" font-family="ui-monospace,monospace">
+            <text x="44" y="18">2.87</text><text x="44" y="64">1.05</text>
+            <text x="44" y="112">−0.76</text><text x="44" y="180">−2.58</text>
+            <text x="10" y="196" font-family="system-ui">u  (mm)</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="tabs" data-group="bottom">
+      <button class="tab active" data-p="bt1">日志</button>
+      <button class="tab" data-p="bt2">进度</button>
+      <button class="tab" data-p="bt3">时间轴</button>
+      <button class="tab" data-p="bt4">结果表</button>
+    </div>
+    <div class="tabpane" id="bt1" style="padding:0;display:flex;flex-direction:column">
+      <div id="logbody">
+        <div><span class="t">11:24:01.482</span> <span class="I">INFO </span> studio::app    项目已加载 <span class="D">A03.hicorr</span></div>
+        <div><span class="t">11:24:01.517</span> <span class="I">INFO </span> hicorr_project  图像序列 500 帧 · 2448×2048 · 12 bit</div>
+        <div><span class="t">11:24:02.003</span> <span class="I">INFO </span> hicorr_stereo   标定文件已载入 · RMS <span class="I">0.21 px</span></div>
+        <div><span class="t">11:24:03.118</span> <span class="W">WARN </span> hicorr_engine   第 127 帧平均 ZNCC 0.6834 &lt; 0.70，判定为丢失跟踪</div>
+        <div><span class="t">11:24:03.204</span> <span class="I">INFO </span> hicorr_engine   已重捕获 · 冷启动金字塔 2 层 · 恢复 1003/1024 点</div>
+        <div><span class="t">11:24:05.640</span> <span class="I">INFO </span> hicorr::stereo_pipeline  立体匹配完成 · 耗时 304.8 ms · 有效 1003</div>
+        <div><span class="t">11:24:05.771</span> <span class="E">ERROR</span> hicorr_io       导出失败：目标文件被占用 <span class="D">results/maps/u_000128.png</span></div>
+      </div>
+    </div>
+    <div class="tabpane" id="bt2" hidden>
+      <div class="prog"><span style="width:190px">序列计算 第 128/500 帧</span><div class="bar"><i></i></div><span>25.6%</span><span style="color:var(--muted)">已用 00:04:12 · 剩余 00:12:14</span>
+        <button class="btn" style="padding:2px 10px">取消</button></div>
+      <div class="prog"><span style="width:190px">导出云图 (u, v, w)</span><div class="bar"><i style="width:68%"></i></div><span>68%</span><span style="color:var(--muted)">已用 00:00:31</span>
+        <button class="btn" style="padding:2px 10px">取消</button></div>
+    </div>
+    <div class="tabpane" id="bt3" hidden>
+      <div class="tl">
+        <div class="track"><div class="fill"></div><div class="head"></div></div>
+        <div class="zncc" id="zncc"></div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px">
+          <span>帧 0</span><span>帧 128 · t = 2.56 s</span><span>帧 499</span>
+        </div>
+      </div>
+    </div>
+    <div class="tabpane" id="bt4" hidden>
+      <table class="mini">
+        <thead><tr><th>#</th><th>x</th><th>y</th><th>u (mm)</th><th>v (mm)</th><th>w (mm)</th><th>zncc</th><th>iter</th><th>exx (µε)</th></tr></thead>
+        <tbody>
+          <tr><td>415</td><td>480.0</td><td>360.0</td><td>1.1023</td><td>−0.4410</td><td>0.0742</td><td>0.9991</td><td>4</td><td>388</td></tr>
+          <tr><td>416</td><td>496.0</td><td>360.0</td><td>1.1704</td><td>−0.4567</td><td>0.0778</td><td>0.9988</td><td>4</td><td>401</td></tr>
+          <tr><td>417</td><td>512.0</td><td>384.0</td><td>1.2384</td><td>−0.4721</td><td>0.0813</td><td>0.9987</td><td>4</td><td>412</td></tr>
+          <tr><td>418</td><td>528.0</td><td>384.0</td><td>1.3011</td><td>−0.4890</td><td>0.0861</td><td>0.9979</td><td>5</td><td>427</td></tr>
+          <tr><td>419</td><td>544.0</td><td>408.0</td><td>1.3690</td><td>−0.5012</td><td>0.0904</td><td>0.9954</td><td>5</td><td>443</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="statusbar">
+    <span><i class="dot"></i>计算中 25.6%</span>
+    <span>相机 2 × Basler acA2440-75um</span>
+    <span>丢帧 3 / 不完整 0 / 错误 0</span>
+    <span>标定 RMS 0.21 px</span>
+    <span>帧 128/500 · POI 1024 · 有效 1003</span>
+    <span>12.4 fps · P99 96 ms · RTX 4070 Laptop</span>
+    <span>后台任务 2</span>
+  </div>
+</div>
+
+<div id="scrim"><div class="dlg" id="dlg"></div></div>
+<div id="tip"></div>
+<div id="hint"><b>线框原型</b> · 点击菜单、工具栏按钮、左侧参数行、视口右上角 ⚙，会打开规格文档中对应的对话框。</div>
+
+<script>
+/* ============================ 对话框规格数据 ============================ */
+const T = {text:'text',int:'int',float:'float',sel:'sel',chk:'chk',rad:'rad',rng:'rng',
+  path:'path',dir:'dir',ta:'ta',ro:'ro',ms:'ms',tbl:'tbl',btns:'btns',wiz:'wiz',note:'note'};
+const D = {};
+
+D['D-001']={t:'新建项目',s:'D-001 · 文件 → 新建项目…（Ctrl+N） · 绑定 hicorr_project::ProjectMeta',tabs:[{n:'基本',g:[
+  {t:'',f:[['项目名称',T.text,'未命名项目','1–80 字符，不含 \\ / : * ? " < > |'],
+    ['项目目录',T.dir,'D:/Code/hicorr/projects','项目所有产物写在此目录下'],
+    ['项目类型',T.rad,'3D 立体 DIC',['2D DIC','3D 立体 DIC','体积 DVC'],'决定整个界面形态：2D 隐藏右相机与 3D 视口；DVC 改用体数据导入'],
+    ['图像尺寸',T.ro,'2448 × 2048','从首帧推断，建立后可改'],
+    ['像素当量',T.float,'1.0','px','仅 2D 使用；标定后由标定结果覆盖'],
+    ['结果精度',T.int,'8','0–17 位小数','对应 hicorr_io::TABLE_PRECISION'],
+    ['输出分隔符',T.sel,',',[',',';','\\t','空格'],'对应 hicorr_io::Delimiter'],
+    ['创建目录结构',T.chk,true,'自动建 images/ calib/ results/ reports/']]}]}],
+  b:[['取消',0],['确定',1]]};
+
+D['D-004']={t:'导入图像序列 / 图像对',s:'D-004 · 文件 → 导入 → 导入图像序列…（Ctrl+I） · 绑定 hicorr_io::image::load_image_sequence',tabs:[
+  {n:'来源',g:[{t:'',f:[
+    ['来源模式',T.rad,'文件夹序列',['文件夹序列','多页 TIFF','文件列表','图像对目录'],'“图像对目录” = 目录内 L/ R/ 两个子目录'],
+    ['目录 / 文件',T.dir,'D:/data/A03/raw',''],
+    ['文件名通配',T.text,'*.tif;*.png','匹配到 ≥1 个文件'],
+    ['递归子目录',T.chk,false,''],
+    ['排序方式',T.sel,'自然序',['自然序','字典序','修改时间'],'frame_9 排在 frame_10 之前 = 自然序'],
+    ['起始 / 结束索引',T.text,'0 / 499','起 ≤ 止'],
+    ['步长',T.int,'1','≥1，抽帧导入']]}]},
+  {n:'图像选项',g:[{t:'',f:[
+    ['颜色转换',T.sel,'自动',['自动','保持原色','转灰度','Bayer 去马赛克']],
+    ['Bayer 模式',T.sel,'RGGB',['RGGB','GRBG','GBRG','BGGR'],'仅当颜色转换 = Bayer 去马赛克'],
+    ['位深处理',T.sel,'自动',['自动','8 bit','12→16 bit','16 bit']],
+    ['强度归一化',T.sel,'不做',['不做','线性拉伸','直方图均衡'],'只影响显示，不改变送入算法的像素'],
+    ['反转灰度',T.chk,false,''],
+    ['裁剪 ROI',T.text,'0, 0, 2448, 2048','x, y, w, h；导入即裁剪，省内存'],
+    ['降采样',T.sel,'1',['1','2','4'],'大图预览用；计算前会提示分辨率已降低']]}]},
+  {n:'预览与配对',g:[
+    {t:'L / R 配对',tbl:{h:['序号','左文件','右文件','尺寸一致','时间戳差'],r:[
+      ['0','frame_000000_L.tif','frame_000000_R.tif','是','0.02 ms'],
+      ['1','frame_000001_L.tif','frame_000001_R.tif','是','0.03 ms'],
+      ['2','frame_000002_L.tif','frame_000002_R.tif','否','0.02 ms']]}},
+    {t:'',f:[['缩略图',T.ro,'显示前 20 张；尺寸不一致的行标红并提示“自动配对失败”','']]}]}],
+  b:[['取消',0],['仅预览',0],['导入',1]]};
+
+D['D-005']={t:'导入体数据 (Volume)',s:'D-005 · 绑定 hicorr_io::image::{load_volume, volume_from_slices}',tabs:[{n:'体数据',g:[{t:'',f:[
+  ['体数据格式',T.rad,'切片目录',['切片目录','多页 TIFF','原始 bin']],
+  ['路径',T.dir,'D:/data/DVC/specimen_01',''],
+  ['体素尺寸',T.text,'0.05, 0.05, 0.05','mm，x y z'],
+  ['数据类型 (bin)',T.sel,'f32',['u8','u16','f32','f64'],'仅“原始 bin”'],
+  ['字节序 (bin)',T.sel,'小端',['小端','大端'],'仅“原始 bin”'],
+  ['维度 (bin)',T.text,'512, 512, 400','nx, ny, nz；乘积 × 类型大小必须 = 文件大小'],
+  ['切片命名通配',T.text,'*.tif',''],
+  ['切片排序轴',T.sel,'文件名',['文件名','修改时间']],
+  ['预览切片',T.rng,'200 / 0…399','']]}]}],b:[['取消',0],['导入',1]]};
+
+D['D-020']={t:'导出结果表 (CSV)',s:'D-020 · 文件 → 导出 → 导出结果表…（Ctrl+E） · 绑定 hicorr_io::IO2D::save_deformation_2d',tabs:[{n:'导出',g:[{t:'',f:[
+  ['输出文件',T.path,'results/table.csv','目录可写'],
+  ['导出范围',T.rad,'全部 POI',['全部 POI','仅有效 POI (ZNCC ≥ 阈值)','当前选区']],
+  ['帧范围',T.text,'0 – 499','起 ≤ 止'],
+  ['列',T.ms,'x, y, u, v, zncc',['x','y','z','u','v','w','zncc','zncc_r1r2','zncc_r1t2','deformation_increment','iteration_step','feature_nearby','exx','eyy','ezz','exy','eyz','ezx','ux','uy','uz','vx','vy','vz','wx','wy','wz'],'直接对应 hicorr_io::OutputVariable（24 种）'],
+  ['小数位数',T.int,'8','0–17，对应 TABLE_PRECISION'],
+  ['最短浮点表示',T.chk,false,'输出可精确回读的最短十进制'],
+  ['行尾分隔符',T.chk,true,'勾选 = 写出行尾分隔符'],
+  ['分隔符',T.sel,',',[',',';','\\t']],
+  ['表头',T.chk,true,''],
+  ['每帧一个文件',T.chk,false,'命名 <name>_000123.csv'],
+  ['压缩 (.gz)',T.chk,false,'']]}]}],b:[['取消',0],['预览前 20 行',0],['导出',1]]};
+
+D['D-021']={t:'导出云图 (PNG / TIFF)',s:'D-021 · 绑定 hicorr_io::image::{save_map_as_image, ColorMap, MapRange}',tabs:[{n:'导出',g:[{t:'',f:[
+  ['输出目录',T.dir,'results/maps',''],
+  ['变量',T.ms,'u',['u','v','w','exx','eyy','ezz','exy','eyz','ezx','zncc','zncc_r1r2','iteration_step','deformation_increment'],'≥ 1 个'],
+  ['格式',T.sel,'PNG',['PNG','TIFF','BMP']],
+  ['色图',T.sel,'Jet',['Gray','Jet','Turbo','Viridis','Inferno','Rainbow']],
+  ['范围模式',T.rad,'全局自动',['全局自动','逐帧自动','手动'],'手动时 min < max'],
+  ['范围 min / max',T.text,'−0.42 / 2.87',''],
+  ['叠加网格',T.chk,false,''],
+  ['叠加 ROI 轮廓',T.chk,true,''],
+  ['无效点着色',T.sel,'透明',['透明','黑色','白色']],
+  ['图像放大倍数',T.int,'1','1–8']]}]}],b:[['取消',0],['导出',1]]};
+
+D['D-022']={t:'导出点云 (PLY)',s:'D-022 · 绑定 hicorr_io::ply::{save_point_cloud, PlyFormat, PointCloud}',tabs:[{n:'导出',g:[{t:'',f:[
+  ['输出文件',T.path,'results/cloud.ply',''],
+  ['PLY 格式',T.rad,'二进制小端',['ASCII','二进制小端','二进制大端']],
+  ['坐标单位',T.sel,'mm',['mm','m','px']],
+  ['附加标量场',T.ms,'u, v, w, zncc',['u','v','w','exx','eyy','ezz','exy','eyz','ezx','zncc','zncc_r1r2','iteration_step']],
+  ['仅导出有效点',T.chk,true,''],
+  ['帧范围',T.text,'0 – 499',''],
+  ['每帧一个文件',T.chk,true,'']]}]}],b:[['取消',0],['导出',1]]};
+
+D['D-023']={t:'导出报告',s:'D-023 · 缺口：需新增 HTML/PDF 报告生成器',tabs:[
+  {n:'内容',g:[{t:'章节',f:[
+    ['项目概况',T.chk,true,''],['硬件与版本',T.chk,true,''],['相机参数',T.chk,true,''],
+    ['标定结果与残差图',T.chk,true,''],['计算参数',T.chk,true,''],
+    ['结果统计',T.chk,true,'含有效点比例、ZNCC 分布'],
+    ['云图集合',T.chk,true,''],['3D 点云截图',T.chk,true,''],
+    ['时间曲线',T.chk,false,''],['日志摘要',T.chk,false,'']]}]},
+  {n:'格式',g:[{t:'',f:[['输出格式',T.rad,'HTML（单文件，内嵌图片）',['HTML（单文件，内嵌图片）','PDF（A4 纵向）','Markdown']],
+    ['输出文件',T.path,'reports/A03_report.html',''],['导出后自动打开',T.chk,true,'']]}]},
+  {n:'元数据',g:[{t:'',f:[['报告标题',T.text,'铝合金拉伸试验 A03 · 3D-DIC 分析报告',''],
+    ['操作员',T.text,'',''],['单位 / 实验室',T.text,'',''],
+    ['试验编号',T.text,'A03',''],['备注',T.ta,'','']]}]}],
+  b:[['取消',0],['导出',1]]};
+
+D['D-024']={t:'批量导出',s:'D-024 · 路径模板支持 {frame} {var} {project} {date}',tabs:[{n:'导出项',g:[
+  {t:'任务列表',tbl:{h:['启用','类型','目标路径模板','变量','帧范围'],r:[
+    ['☑','结果表','results/{project}_table.csv','x,y,u,v,w,zncc','全部'],
+    ['☑','云图','results/maps/{frame:06}_{var}.png','u, v, w','全部'],
+    ['☑','点云','results/ply/{frame:06}.ply','u,v,w,zncc','0–499'],
+    ['☐','报告','reports/{project}_{date}.html','—','全部']]}},
+  {t:'',f:[['完成后汇总',T.chk,true,'生成 summary.csv 记录每次导出的耗时与点数']]}]}],
+  b:[['取消',0],['添加行',0],['导出',1]]};
+
+D['D-030']={t:'相机管理器',s:'D-030 · 相机 → 相机管理器… · 绑定 hicorr_acq::gentl::GenTlSource、SourceInfo',tabs:[{n:'设备',g:[
+  {t:'已发现设备',tbl:{h:['厂商','型号','序列号','接口','状态'],r:[
+    ['Basler','acA2440-75um','40182734','GigE','● 已打开 (左)'],
+    ['Basler','acA2440-75um','40182735','GigE','● 已打开 (右)'],
+    ['FLIR','BFS-U3-51S5M','22341087','USB3','○ 空闲']]}},
+  {t:'操作',f:[
+    ['设备操作',T.btns,['刷新','打开','关闭','配对为立体','测试取流','设为合成源'],''],
+    ['配对方向',T.sel,'序列号升序 → 左 / 右',['序列号升序 → 左 / 右','序列号降序 → 左 / 右','手动指定'],''],
+    ['合成源图案',T.sel,'Speckle',['Speckle','Checkerboard','Gradient','Target'],'无硬件时开发/演示用']]},
+  {t:'选中设备信息（只读，来自 SourceInfo）',f:[
+    ['名称',T.ro,'Basler acA2440-75um','SourceInfo::name'],
+    ['厂商',T.ro,'Basler','SourceInfo::vendor'],
+    ['序列号',T.ro,'40182734','SourceInfo::serial'],
+    ['分辨率',T.ro,'2448 × 2048','SourceInfo::width × height'],
+    ['像素格式',T.ro,'Mono12','SourceInfo::format'],
+    ['标称帧率',T.ro,'75.0 fps','SourceInfo::nominal_fps']]},
+  {t:'',f:[['缺口提示',T.note,['w','hicorr-acq 目前只有 GenTlSource::open(producer, index) 与 is_supported()，没有枚举 API。需新增 gentl::enumerate() 与 gentl::producers()。']]]}]}],
+  b:[['关闭',0],['应用',1]]};
+
+D['D-031']={t:'相机属性',s:'D-031 · 相机 → 相机属性… · 缺口：需新增 GenICam 节点读写 API',tabs:[
+  {n:'左相机',g:[
+    {t:'曝光',f:[['曝光模式',T.sel,'手动',['手动','自动','一次自动']],
+      ['曝光时间',T.float,'5000','µs，10–1e7；帧率 × 曝光 ≤ 1'],
+      ['自动曝光目标灰度',T.rng,'128 / 0…255','仅自动模式']]},
+    {t:'增益',f:[['增益',T.float,'0.0','dB，0–48'],['黑电平',T.int,'0','0–255']]},
+    {t:'图像',f:[['像素格式',T.sel,'Mono12',['Mono8','Mono10','Mono12','Mono16','BayerRG8','BayerGB8','RGB8']],
+      ['宽 / 高',T.text,'2448 / 2048','必须与配对的另一台一致'],
+      ['偏移 X / Y',T.text,'0 / 0',''],
+      ['合并 (Binning)',T.sel,'1×1',['1×1','2×2','4×4']],['反转',T.chk,false,'']]},
+    {t:'传输',f:[['包大小',T.int,'1500','576–9000'],['交错包数',T.int,'3','1–8'],
+      ['流通道缓冲数',T.int,'16','2–64；影响 BufferPool 深度']]}]},
+  {n:'右相机',g:[{t:'',f:[['说明',T.ro,'字段与左相机一致。左右“宽/高/像素格式”不一致时，顶部显示黄色警告条。','']]}]}],
+  b:[['读取当前值',0],['写入设备',0],['保存为用户集',0],['取消',0],['应用',1]]};
+
+D['D-032']={t:'触发与同步',s:'D-032 · 相机 → 触发与同步… · 绑定 hicorr_acq::DropPolicy、RingBuffer::new',tabs:[{n:'触发',g:[{t:'',f:[
+  ['触发模式',T.sel,'软件触发',['自由运行','软件触发','硬件触发','编码器']],
+  ['触发源',T.sel,'Line0',['Line0','Line1','Line2','Line3','Software'],'仅硬件触发'],
+  ['触发沿',T.sel,'上升沿',['上升沿','下降沿']],
+  ['触发去抖',T.float,'0','µs，0–10000'],
+  ['主从同步',T.sel,'无',['无','相机1 主','相机2 主'],'主相机输出闪光，从相机接收'],
+  ['同步线',T.sel,'Line2',['Line0','Line1','Line2','Line3'],'仅主从模式'],
+  ['同步延时',T.float,'0.0','µs，−1000…1000；补偿线缆延迟，可为负'],
+  ['帧率上限',T.float,'75.0','fps；自由运行模式生效'],
+  ['硬件时间戳',T.chk,true,'对应 FrameMeta::device_ns']]}]},
+  {n:'缓冲',g:[{t:'',f:[
+    ['丢帧策略',T.sel,'保留最新',['保留最新','保留全部并计数','阻塞'],'对应 hicorr_acq::DropPolicy'],
+    ['环形缓冲深度',T.int,'64','2–4096，对应 RingBuffer::new(capacity, policy)']]},
+    {t:'',f:[['说明',T.note,['i','「应用」时若正在采集，会先停止取流再重启，并在日志中提示。']]]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-033']={t:'采集设置',s:'D-033 · 相机 → 采集设置… · 绑定 hicorr_acq::BufferPool + 新增 FileSink',tabs:[{n:'采集与落盘',g:[{t:'',f:[
+  ['缓冲池大小',T.int,'32','BufferPool 预分配帧数'],
+  ['采集到磁盘',T.chk,true,''],
+  ['保存目录',T.dir,'images/',''],
+  ['文件命名模板',T.text,'frame_{index:06}.tif','支持 {index} {time} {cam}'],
+  ['保存格式',T.sel,'TIFF 16bit',['TIFF 16bit','PNG 16bit','PNG 8bit','BMP','原始 bin']],
+  ['磁盘剩余阈值',T.int,'5','GB；低于时自动停止并告警'],
+  ['达到帧数后停止',T.int,'0','0 = 不限'],
+  ['采集时长后停止',T.float,'0','s，0 = 不限'],
+  ['实时预览帧率上限',T.int,'30','fps；仅影响显示，不影响采集']]},
+  {t:'',f:[['缺口提示',T.note,['w','hicorr-acq 目前只有 RingSink，没有写盘 sink。需要新增 FileSink，且写盘必须在独立线程（on_frame 不得阻塞）。']]]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-040']={t:'标定板设置',s:'D-040 · 标定 → 标定板设置… · 绑定 hicorr_stereo::target::{TargetSpec, TargetKind}',tabs:[{n:'标定板',g:[{t:'',f:[
+  ['标定板类型',T.rad,'棋盘格',['棋盘格 (Chessboard)','圆点阵列 (Dot Grid)']],
+  ['行数',T.int,'9','3–50，按方格数填写'],
+  ['列数',T.int,'12','3–50，按方格数填写'],
+  ['方格 / 点距',T.float,'10.0','mm，> 0'],
+  ['特征数',T.ro,'8 × 11 = 88','TargetSpec::feature_count()'],
+  ['校验',T.note,['i','行/列语义必须与后端一致：TargetSpec::chessboard(squares_rows, squares_cols, spacing) 取的是方格数，而检测出的角点数是 (rows−1) × (cols−1)。棋盘格要求行列均 ≥ 2 且 feature_count ≥ 6。']]]},
+  {t:'',f:[['打印标定板',T.btns,['生成 1:1 可打印 PDF（带校验标尺）'],'']]}]}],
+  b:[['取消',0],['打印标定板…',0],['确定',1]]};
+
+D['D-041']={t:'标定图像采集向导',s:'D-041 · 标定 → 采集标定图像… / 工具栏 [标定] · 绑定 hicorr_acq 取流 + hicorr_stereo::target::detect',tabs:[
+  {n:'步骤 2 / 采集',g:[
+    {t:'向导进度',wiz:['1 准备','2 采集','3 检测与剔除','4 求解'],on:1},
+    {t:'实时检测',f:[
+      ['左视图特征数',T.ro,'88 / 88 · 残差 0.18 px','detect() 返回点数 / 期望点数'],
+      ['右视图特征数',T.ro,'88 / 88 · 残差 0.21 px',''],
+      ['标定板占图比例',T.ro,'31.4%','下限 15%，太小则提示靠近']]},
+    {t:'采集控制',f:[
+      ['自动连拍对数',T.int,'20',''],
+      ['连拍间隔',T.float,'1.0','s，给人工移动标定板的时间'],
+      ['特征数下限',T.int,'70','低于则标记为警告（默认 0.8 × 期望 88）'],
+      ['操作',T.btns,['捕获一对','自动连拍 N 对','导入已有图像…'],'']]},
+    {t:'已采集列表',tbl:{h:['序号','左文件','右文件','特征数','状态'],r:[
+      ['0','calib_000_L.tif','calib_000_R.tif','88 / 88','合格'],
+      ['1','calib_001_L.tif','calib_001_R.tif','88 / 88','合格'],
+      ['2','calib_002_L.tif','calib_002_R.tif','71 / 84','警告：标定板偏出视野']]}},
+    {t:'',f:[['',T.btns,['删除选中','全部清空','上一步','下一步'],'']]}]}],
+  b:[['取消',0],['完成',1]]};
+
+D['D-042']={t:'检测标定特征',s:'D-042 · 标定 → 检测标定特征… · 绑定 hicorr_stereo::{target::detect, refine}',tabs:[{n:'检测',g:[{t:'',f:[
+  ['图像对范围',T.text,'0 – 19',''],
+  ['检测方法',T.sel,'自动',['自动','棋盘格角点','圆点阵列','亚像素精化']],
+  ['亚像素精化',T.chk,true,'对应 hicorr_stereo::refine'],
+  ['最大重投影残差',T.float,'1.0','px；超出的点剔除'],
+  ['显示检测结果',T.chk,true,'在视口①② 叠加']]},
+  {t:'结果',tbl:{h:['序号','左点数','右点数','左残差均值','右残差均值','最大残差'],r:[
+    ['0','88','88','0.17','0.20','0.48'],
+    ['1','88','88','0.19','0.22','0.55'],
+    ['2','71','84','0.44','0.31','2.10']]}}]}],
+  b:[['取消',0],['开始检测',1]]};
+
+D['D-043']={t:'求解标定',s:'D-043 · 绑定 hicorr_stereo::stereo_solve::solve_rig',tabs:[{n:'求解',g:[{t:'',f:[
+  ['求解模式',T.rad,'全参数',['全参数','固定内参','仅外参']],
+  ['畸变模型',T.ms,'k1, k2, p1, p2',['k1','k2','k3','k4','k5','k6','p1','p2'],'对应 CameraIntrinsics 字段'],
+  ['初始内参 fx / fy',T.text,'自动估计',''],
+  ['初始主点 cx / cy',T.text,'自动估计',''],
+  ['初始基线',T.float,'70.0','mm，立体时'],
+  ['迭代上限',T.int,'100','1–1000'],
+  ['收敛阈值',T.float,'1e-8',''],
+  ['标定板姿态初值',T.sel,'自动',['自动','平面','已知姿态']],
+  ['是否求解立体外参',T.chk,true,'关闭则只解单目标定']]},
+  {t:'',f:[['说明',T.note,['i','求解在 hicorr-jobs 后台任务中运行，进度条显示迭代次数。完成后自动打开 D-044 标定报告。']]]}]}],
+  b:[['取消',0],['求解',1]]};
+
+D['D-044']={t:'标定报告',s:'D-044 · 绑定 hicorr_stereo::stereo_solve::{Rig, StereoReport, ViewResiduals}',tabs:[
+  {n:'精度',g:[
+    {t:'总体',f:[['总体 RMS',T.ro,'0.214 px','合格：< 0.3 优 / < 0.5 可接受'],
+      ['左相机 RMS',T.ro,'0.198 px','两者差异应 < 30%'],
+      ['右相机 RMS',T.ro,'0.231 px',''],
+      ['最差极线误差',T.ro,'0.68 px','合格：< 1.0 px'],
+      ['使用视图数 / 对应点数',T.ro,'20 / 1760','']]},
+    {t:'最差的 3 个视图',tbl:{h:['序号','左 RMS','右 RMS'],r:[['2','0.61','0.55'],['7','0.44','0.39'],['13','0.38','0.41']]}}]},
+  {n:'内参',g:[{t:'（只读，可复制）',tbl:{h:['参数','左相机','右相机'],r:[
+    ['fx','4821.34','4817.92'],['fy','4820.77','4818.06'],['fs','0.0','0.0'],
+    ['cx','1224.11','1221.84'],['cy','1023.62','1025.07'],
+    ['k1','−0.0812','−0.0798'],['k2','0.0371','0.0364'],['p1','0.00012','0.00009'],['p2','−0.00007','−0.00011']]}}]},
+  {n:'外参',g:[{t:'相对位姿',f:[
+    ['旋转向量 rx / ry / rz',T.ro,'0.0031 / −0.0412 / 0.0088','rad'],
+    ['平移向量 tx / ty / tz',T.ro,'−69.84 / 0.41 / 1.92','mm'],
+    ['基线长度',T.ro,'69.87 mm',''],['两光轴夹角',T.ro,'1.42°','']]}]},
+  {n:'残差图',g:[{t:'',f:[['残差矢量放大图',T.ro,'每对图像一页，可翻页',''],['放大倍数',T.rng,'200 / 1…1000','']]}]},
+  {n:'极线',g:[{t:'',f:[['极线检查缩略图',T.ro,'20 张，叠加极线与对应点','']]}]}],
+  b:[['重新求解',0],['导出 PDF',0],['另存为标定文件…',0],['设为当前标定',1],['关闭',0]]};
+
+D['D-045']={t:'极线检查',s:'D-045 · 绑定 hicorr_stereo::epipolar::{EpipolarSearch, EpipolarSearchWorkspace}',tabs:[{n:'检查',g:[
+  {t:'',f:[['搜索半径',T.int,'30','px'],['搜索步长',T.int,'5','px'],
+    ['显示极线族',T.chk,true,''],['极线数量',T.int,'12','']]},
+  {t:'点对应表',tbl:{h:['左点坐标','右点坐标','到极线距离 (px)','ZNCC'],r:[
+    ['(512.0, 384.0)','(486.0, 390.0)','0.21','0.9912'],
+    ['(1024.0, 512.0)','(998.1, 518.4)','0.34','0.9877'],
+    ['(1536.0, 768.0)','(1510.4, 774.0)','0.68','0.9803']]}},
+  {t:'统计',f:[['平均极线距离',T.ro,'0.29 px',''],['最大极线距离',T.ro,'0.68 px','']]}]}],
+  b:[['关闭',0],['导出检查图像',0]]};
+
+D['D-046']={t:'手动编辑内参',s:'D-046 · 绑定 hicorr_stereo::calibration::{CameraIntrinsics, CameraExtrinsics, Calibration}',tabs:[{n:'内参',g:[{t:'',f:[
+  ['相机',T.rad,'左',['左','右']],
+  ['fx / fy',T.text,'4821.34 / 4820.77','像素'],
+  ['fs',T.float,'0.0','倾斜系数，通常为 0'],
+  ['cx / cy',T.text,'1224.11 / 1023.62','主点，像素'],
+  ['k1 / k2 / k3',T.text,'−0.0812 / 0.0371 / 0.0','径向畸变'],
+  ['k4 / k5 / k6',T.text,'0 / 0 / 0','高阶径向畸变'],
+  ['p1 / p2',T.text,'0.00012 / −0.00007','切向畸变']]},
+  {t:'外参',f:[['tx ty tz',T.text,'−69.84 / 0.41 / 1.92','mm'],
+    ['rx ry rz',T.text,'0.0031 / −0.0412 / 0.0088','rad']]},
+  {t:'',f:[['',T.btns,['从文件导入','导出到文件','从 OpenCV YAML 解析'],'']]},
+  {t:'',f:[['校验',T.note,['w','Calibration::new 会拒绝全零内参 —— 对话框必须在提交前拦截并说明原因：fx 与 fy 不得为 0。']]]}]}],
+  b:[['取消',0],['确定',1]]};
+
+/* --- D-050 主对话框，6 个 Tab 完整 --- */
+D['D-050']={t:'DIC 计算参数',s:'D-050 · 计算 → 计算参数…（Ctrl+P） · 绑定 hicorr::pipeline::Dic2DPlan / stereo_pipeline::Dic2DSPlan / Dvc3DPlan',tabs:[
+  {n:'子区与网格',g:[
+    {t:'子区',f:[
+      ['子区半径 RX',T.int,'20','1–512 px，绑定 subset_radius.0'],
+      ['子区半径 RY',T.int,'20','1–512 px，绑定 subset_radius.1'],
+      ['锁定 X = Y',T.chk,true,''],
+      ['立体子区 RX / RY',T.int,'16 / 16','仅立体类型，绑定 stereo_subset_radius'],
+      ['体素半径 RX / RY / RZ',T.int,'20 / 20 / 20','仅体积类型，绑定 Dvc3DPlan::subset_radius']]},
+    {t:'尺寸模式',f:[
+      ['子区尺寸模式',T.sel,'固定',['固定','按 POI','自动（按散斑尺寸）'],'对应 hicorr_dic::config::SubsetSizing'],
+      ['自动模式最小 / 最大半径',T.text,'8 / 24','仅自动模式，min ≤ max']]},
+    {t:'派生量',f:[
+      ['子区像素数',T.ro,'(2×20+1)² = 1681',''],
+      ['边缘裕量',T.ro,'RX + RY = 40 px','决定 POI 离图像边界的最小距离'],
+      ['散斑尺寸估计',T.ro,'≈ 5.2 px','推荐子区内跨 3–5 个散斑']]}]},
+  {n:'初值与插值',g:[{t:'',f:[
+    ['初始猜测',T.sel,'FFT-CC',['FFT-CC','无（沿用已有值）','特征引导'],'绑定 initial_guess'],
+    ['关键点文件（参考 / 目标）',T.path,'—','仅“特征引导”可用，必填；经 with_feature_keypoints 生效'],
+    ['插值方法',T.sel,'精确 B 样条 (Bspline)',['精确 B 样条 (Bspline)','局部 B 样条 (LocalBspline，复现已发表结果)'],'绑定 interpolant'],
+    ['时序种子',T.chk,true,'绑定 EnginePolicy::temporal'],
+    ['金字塔层级',T.int,'0','0–4，0 = 关闭']]},
+    {t:'',f:[['兼容性',T.note,['e','当 interpolant = LocalBspline 且勾选 GPU 时：设备路径不支持局部 B 样条，二者互斥 —— 必须禁用「确定」并指向该字段（对应 validate() 的拒绝）。']]]}]},
+  {n:'迭代与收敛',g:[{t:'',f:[
+    ['时间 / 常规细化方法',T.sel,'IC-GN 一阶',['IC-GN 一阶','IC-GN 二阶','IC-LM 一阶','IC-LM 二阶','NR 一阶（慢）','不细化'],'绑定 refinement'],
+    ['立体细化方法',T.sel,'IC-GN 二阶',['IC-GN 一阶','IC-GN 二阶','IC-LM 一阶','IC-LM 二阶','不细化'],'绑定 stereo_refinement'],
+    ['收敛阈值',T.float,'1e-4','1e-10 … 1，绑定 convergence'],
+    ['最大迭代次数',T.int,'30','1–1000'],
+    ['立体收敛阈值',T.float,'1e-3','stereo_convergence'],
+    ['立体最大迭代',T.int,'10','stereo_max_iterations'],
+    ['有效点 ZNCC 阈值',T.rng,'0.90 / 0…1','绑定 zncc_threshold']]},
+    {t:'',f:[['说明',T.note,['i','该阈值不会丢弃任何位移，只决定报告里的 valid 列与应变拟合的邻居集合；且应相对「细化后」的 ZNCC 读取（细化后好点可达 0.999x）。']]]}]},
+  {n:'立体与视差',g:[{t:'仅立体类型',f:[
+    ['视差 X / Y',T.text,'0.0 / 0.0','绑定 parallax'],
+    ['从标定自动估算',T.btns,['执行 with_parallax_from'],''],
+    ['极线搜索半径',T.int,'30','1–500 px，绑定 search.0'],
+    ['极线搜索步长',T.int,'5','1–50 px，绑定 search.1']]},
+    {t:'',f:[['说明',T.note,['i','搜索半径要覆盖「视差估计的误差」，而不是视差本身。']]]}]},
+  {n:'应变',g:[{t:'',f:[
+    ['启用应变计算',T.chk,true,'绑定 strain: Option<StrainConfig>'],
+    ['邻域半径',T.float,'40.0','px，> 0；常用 2–3 倍子区半径'],
+    ['最小邻居数',T.int,'5','立体 ≥ 4，2D ≥ 3'],
+    ['应变描述',T.sel,'拉格朗日 (Lagrangian)',['拉格朗日 (Lagrangian)','欧拉 (Eulerian)']],
+    ['应变近似',T.sel,'柯西 (Cauchy，小应变)',['柯西 (Cauchy，小应变)','格林 (Green，有限应变)']]]},
+    {t:'',f:[['立体模式警告',T.note,['w','ezz / eyz / ezx 在平坦试件上主要是重构噪声，仅当邻域跨真实深度时才有意义。最小邻居数设为 3 会被 validate() 拒绝（4 列设计矩阵）。']]]}]},
+  {n:'性能与设备',g:[{t:'',f:[
+    ['计算设备',T.rad,'自动',['CPU','GPU (CUDA)','自动'],'绑定 hicorr_engine::DeviceChoice'],
+    ['设备信息',T.ro,'NVIDIA GeForce RTX 4070 Laptop GPU (sm_89, 8.0 GiB, 36 SMs)','hicorr_gpu::DeviceInfo::summary()'],
+    ['线程数',T.int,'0','0 = 全部核心'],
+    ['并行处理 POI',T.chk,true,'绑定 Dic2DConfig::parallel']]},
+    {t:'',f:[['说明',T.note,['e','选择 GPU 但构建未启用 gpu feature 时必须报错，不得静默回退到 CPU —— 后端 DeviceChoice::Gpu 的设计意图就是如此。']]]}]}],
+  b:[['恢复默认',0],['取消',0],['应用',0],['确定',1]]};
+
+D['D-051']={t:'ROI 编辑器',s:'D-051 · 计算 → ROI 编辑器… / 工具栏 [ROI] · 绑定 hicorr_engine::roi::{Roi, RoiPolicy}',tabs:[
+  {n:'区域',g:[
+    {t:'绘制工具',f:[['模式',T.btns,['选择','矩形','多边形','圆','椭圆','手绘','从图像边缘自动','从文件导入'],''],
+      ['布尔运算',T.btns,['并集','交集','差集'],'']]},
+    {t:'ROI 列表',tbl:{h:['启用','名称','类型','点数 / 面积','操作'],r:[
+      ['☑','试件有效区','矩形','1 028 736 px²','编辑 / 删除 / 复制'],
+      ['☑','夹持区（排除）','多边形','18 点','编辑 / 删除 / 复制'],
+      ['☐','缺口附近','圆','r = 120 px','编辑 / 删除 / 复制']]}}]},
+  {n:'ROI 策略',g:[{t:'',f:[
+    ['策略',T.rad,'跟踪 POI',['全图','固定 ROI','跟踪 POI'],'绑定 RoiPolicy'],
+    ['跟踪边缘余量',T.int,'16','0–512 px，绑定 RoiPolicy::Tracked { margin }'],
+    ['固定 ROI 选择',T.sel,'试件有效区',['试件有效区','缺口附近'],'绑定 RoiPolicy::Fixed(Roi)']]},
+    {t:'派生统计',f:[
+      ['覆盖面积占比',T.ro,'38.2%',''],
+      ['预计 POI 数',T.ro,'1024',''],
+      ['预计计算量',T.ro,'相对全图 41%','']]},
+    {t:'',f:[['说明',T.note,['i','「跟踪 POI」的区域是「当前 POI 位置 ∪ 已测到的目标位置」的并集再外扩 margin，而不是仅当前位置 —— 否则会排除掉马上要被测量的材料。']]]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-052']={t:'POI 网格',s:'D-052 · 计算 → POI 网格… · 绑定 hicorr_core::poi::grid_poi_2d、Dic2DPlan::{auto_grid_bounds, edge_margin}',tabs:[{n:'网格',g:[{t:'',f:[
+  ['生成方式',T.rad,'自动网格',['规则网格','自动网格','从 CSV 导入','从 ROI 内采样','手动点击']],
+  ['X 起点 / 终点 / 步长',T.text,'40 / 440 / 8','对应 --grid x0,x1,sx；起 ≤ 止，步长 > 0'],
+  ['Y 起点 / 终点 / 步长',T.text,'40 / 440 / 8',''],
+  ['Z 起点 / 终点 / 步长',T.text,'—','仅体积类型'],
+  ['自动网格步长',T.int,'8','对应 --auto-grid；边界由图像尺寸与 edge_margin 自动推出'],
+  ['采样方式',T.sel,'网格',['网格','随机','泊松盘','散斑梯度优选']],
+  ['随机种子',T.int,'0','可复现'],
+  ['CSV 文件',T.path,'—','必须含 x,y 列'],
+  ['剔除无效 POI',T.chk,true,'落在图像外或被 ROI 排除的点']]},
+  {t:'实时统计',f:[
+    ['POI 总数',T.ro,'1024',''],
+    ['有效区域占比',T.ro,'38.2%',''],
+    ['边缘裕量',T.ro,'(20, 20) px',''],
+    ['预计耗时',T.ro,'≈ 0.51 s/帧','用最近一次实测单点耗时估算']]},
+  {t:'',f:[['边界校验',T.note,['w','若 auto_grid_bounds 返回 None（子区太大放不下任何点），必须红字提示并禁用「生成」。']]]}]}],
+  b:[['取消',0],['预览',0],['生成',1]]};
+
+D['D-053']={t:'参考帧设置',s:'D-053 · 计算 → 参考帧设置… · 绑定 Engine::set_reference(Arc<Image2D>)',tabs:[{n:'参考帧',g:[{t:'',f:[
+  ['参考帧来源',T.rad,'序列首帧',['序列首帧','指定帧','当前帧','外部图像']],
+  ['帧号',T.int,'0','仅“指定帧”'],
+  ['文件',T.path,'—','仅“外部图像”'],
+  ['是否更新参考帧',T.sel,'不更新',['不更新','每 N 帧','当 ZNCC 低于阈值']],
+  ['更新周期 N',T.int,'100',''],
+  ['更新阈值',T.float,'0.85',''],
+  ['累积位移补偿',T.chk,true,'更新参考帧后把位移累加回原参考系']]}]}],b:[['取消',0],['确定',1]]};
+
+D['D-054']={t:'时序种子与金字塔',s:'D-054 · 计算 → 时序种子与金字塔… · 绑定 hicorr_engine::seed::{Seeding, feasible_levels, downsample_chain}',tabs:[{n:'种子',g:[{t:'',f:[
+  ['冷启动种子方式',T.sel,'冷启动',['冷启动','金字塔','上帧结果'],'绑定 Seeding'],
+  ['金字塔层数',T.int,'0','0–4；显示 feasible_levels() 给出的可行上限'],
+  ['下采样倍率',T.sel,'2',['2','4'],'downsample 的 factor'],
+  ['复用上帧结果',T.chk,true,'绑定 EnginePolicy::temporal'],
+  ['丢失跟踪阈值',T.float,'0.70','0–1，绑定 reacquire_below'],
+  ['强制冷启动间隔',T.int,'0','帧；每 N 帧强制重算一次，防漂移累积']]},
+  {t:'',f:[['说明',T.note,['i','丢失跟踪阈值是「丢失检测器」而非质量门槛：正常跟踪的散斑帧在 0.95 以上。判为丢失的代价是一次多余重捕获，判为正常的代价是一个看起来合理但错误的数。']]]}]}],
+  b:[['取消',0],['确定',1]]};
+
+D['D-055']={t:'实时引擎策略',s:'D-055 · 绑定 hicorr_engine::{EnginePolicy, FrameBudget, Overrun, EngineStats, LatencyStats}',tabs:[
+  {n:'策略',g:[{t:'',f:[
+    ['帧预算模式',T.rad,'按帧率',['无限制','按帧率','按周期'],'绑定 FrameBudget'],
+    ['目标帧率',T.float,'30.0','fps，FrameBudget::from_fps'],
+    ['周期',T.float,'33.3','ms，FrameBudget::from_period'],
+    ['超时策略',T.sel,'仅报告',['仅报告','降级','跳帧'],'绑定 Overrun'],
+    ['统计窗口',T.int,'512','EnginePolicy::stats_window'],
+    ['显示实时指标',T.chk,true,'状态栏显示 P50 / P99']]}]},
+  {n:'运行时指标',g:[{t:'只读',f:[
+    ['已处理帧',T.ro,'128','EngineStats::frames'],
+    ['重捕获次数',T.ro,'1','EngineStats::reacquisitions'],
+    ['降级次数',T.ro,'0','EngineStats::degradations'],
+    ['ROI 回退次数',T.ro,'0','EngineStats::roi_fallbacks'],
+    ['超时次数',T.ro,'0','EngineStats::overruns'],
+    ['P50 / P99 / 最差',T.ro,'41 ms / 96 ms / 187 ms','LatencyStats::{percentile, worst}']]},
+    {t:'',f:[['',T.btns,['重置统计'],'']]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-056']={t:'立体匹配设置',s:'D-056 · 计算 → 立体匹配设置… · 是 D-050「立体与视差」Tab 的独立展开版',tabs:[{n:'匹配',g:[{t:'',f:[
+  ['视差 X / Y',T.text,'0.0 / 0.0','绑定 parallax'],
+  ['从标定自动估算',T.btns,['执行 with_parallax_from'],''],
+  ['极线搜索半径',T.int,'30','1–500 px'],
+  ['极线搜索步长',T.int,'5','1–50 px'],
+  ['匹配策略',T.sel,'极线搜索 + IC-GN',['极线搜索 + IC-GN','已知视差直接细化','特征匹配']],
+  ['视差平滑',T.chk,false,'对重建前视差场做中值滤波'],
+  ['平滑窗口',T.int,'3','奇数'],
+  ['剔除粗差',T.sel,'3σ',['不剔除','3σ','中值绝对偏差']],
+  ['最大重投影误差',T.float,'1.0','px；超出的点标为无效']]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-057']={t:'应变计算设置',s:'D-057 · 计算 → 应变计算设置… · 绑定 hicorr::pipeline::StrainConfig',tabs:[{n:'应变',g:[{t:'',f:[
+  ['启用应变计算',T.chk,true,''],
+  ['邻域半径',T.float,'40.0','px'],
+  ['最小邻居数',T.int,'5','立体 ≥ 4，2D ≥ 3'],
+  ['应变描述',T.sel,'拉格朗日 (Lagrangian)',['拉格朗日 (Lagrangian)','欧拉 (Eulerian)']],
+  ['应变近似',T.sel,'柯西 (Cauchy)',['柯西 (Cauchy)','格林 (Green)']],
+  ['应变坐标系',T.sel,'相机1',['相机1','相机2','世界坐标']],
+  ['平滑',T.sel,'无',['无','移动平均','Savitzky-Golay']],
+  ['平滑窗口',T.int,'5','奇数'],
+  ['输出单位',T.sel,'无量纲',['无量纲','µε','%']],
+  ['导出梯度张量',T.chk,false,'除应变外同时输出 ux … wz']]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-058']={t:'计算前校验',s:'D-058 · 点 [计算] / F9 且校验发现问题时自动弹出；无问题时不弹，直接开跑',tabs:[{n:'检查清单',g:[
+  {t:'',tbl:{h:['','检查项','详情','修复'],r:[
+    ['✓','参考帧已设置','第 0 帧','—'],
+    ['✓','POI 数量 > 0','1024 点','—'],
+    ['✓','子区放得下','边缘裕量 40 px','—'],
+    ['✓','立体已标定','RMS 0.21 px','—'],
+    ['⚠','视差估计合理','配置 (0,0)，标定推算 (31.4, 0.2)，差 31.4 > 搜索半径 30','自动执行 with_parallax_from'],
+    ['⚠','立体邻居数 ≥ 4','当前 3，validate() 将拒绝','自动改为 4'],
+    ['✓','插值 / 设备兼容','Bspline + GPU','—'],
+    ['✓','磁盘空间','预计输出 412 MB < 剩余 88 GB','—'],
+    ['⚠','参数与上次成功运行不同','convergence 1e-4 → 1e-5','提示：结果将不可比']]}},
+  {t:'',f:[['',T.btns,['修复全部并继续','忽略并继续','取消'],'']]}]}],
+  b:[['取消',0],['继续',1]]};
+
+D['D-059']={t:'批量序列计算',s:'D-059 · 计算 → 批量序列计算… · 绑定 hicorr-jobs::Runner',tabs:[
+  {n:'序列',g:[{t:'',f:[['起始帧',T.int,'0',''],['结束帧',T.int,'499',''],['步长',T.int,'1','']]},
+    {t:'区间',tbl:{h:['启用','起','止'],r:[['☑','0','99'],['☑','100','199'],['☐','200','299']]}}]},
+  {n:'参数扫描',g:[{t:'扫描表',tbl:{h:['启用','参数','取值列表'],r:[
+    ['☑','子区半径 RX','16, 20, 24'],
+    ['☑','收敛阈值','1e-4, 1e-5'],
+    ['☐','细化方法','icgn1, iclm1']]}},
+    {t:'',f:[['组合方式',T.rad,'笛卡尔积',['笛卡尔积','逐个替换']],
+      ['预计运行次数',T.ro,'6',''],['预计总时长',T.ro,'≈ 1 h 12 min','']]}]},
+  {n:'输出',g:[{t:'',f:[
+    ['输出根目录',T.dir,'results/sweep_20260925',''],
+    ['子目录命名模板',T.text,'{param}={value}','支持 {param} {value} {index}'],
+    ['完成后自动导出结果表',T.chk,true,''],
+    ['完成后生成汇总 CSV',T.chk,true,'']]}]},
+  {n:'执行',g:[{t:'进度',f:[['总进度',T.rng,'4 / 6 组合 · 43%',''],['当前',T.ro,'rx=24, tol=1e-5 · 帧 218/500','']]},
+    {t:'',f:[['',T.btns,['暂停','继续','取消','重试失败项'],'']]}]}],
+  b:[['取消',0],['开始',1]]};
+
+D['D-060']={t:'计算报告',s:'D-060 · 绑定 StageReport / Dic2DReport / Dic2DSReport / Dvc3DReport',tabs:[
+  {n:'摘要',g:[{t:'阶段耗时',tbl:{h:['阶段名','耗时','POI 数','有效数','有效比例','平均 ZNCC','最小 / 最大 ZNCC'],r:[
+    ['fftcc','41.2 ms','1024','1024','100%','0.8120','0.7420 / 0.8710'],
+    ['icgn1','186.5 ms','1024','1024','100%','0.9943','0.9120 / 0.9998'],
+    ['stereo','304.8 ms','1024','1003','97.9%','0.9881','0.8102 / 0.9991'],
+    ['strain','22.1 ms','1003','1003','100%','—','—']]}}]},
+  {n:'质量',g:[{t:'',f:[['ZNCC 直方图',T.ro,'分布集中在 0.99–1.00，长尾至 0.81',''],
+    ['位移幅值直方图',T.ro,'0.02 … 3.14 mm',''],
+    ['迭代次数分布',T.ro,'3–7 次，中位数 4','']]},
+    {t:'未收敛点',tbl:{h:['#','x','y','ZNCC','迭代','跳转'],r:[
+      ['88','176.0','264.0','0.8102','30','→'],
+      ['221','442.0','618.0','0.8344','30','→'],
+      ['907','1814.0','1102.0','0.8517','30','→']]}}]},
+  {n:'性能',g:[{t:'',f:[['各阶段耗时条形图',T.ro,'见下方',''],['线程利用率',T.ro,'16 / 16 线程，平均 94.2%',''],
+    ['GPU / CPU 对比',T.ro,'GPU 1.8× · 最大结果差异 2.1e-5 px','若两者都跑过']]}]},
+  {n:'参数快照',g:[{t:'本次运行的全部参数（只读 JSON）',ta:'{\n  "subset_radius": [20, 20],\n  "stereo_subset_radius": [16, 16],\n  "initial_guess": "Fftcc",\n  "refinement": "Icgn1",\n  "stereo_refinement": "Icgn2",\n  "interpolant": "Bspline",\n  "convergence": 1e-4,\n  "max_iterations": 30,\n  "zncc_threshold": 0.9,\n  "search": [30, 5],\n  "parallax": [31.4, 0.2],\n  "strain": { "subregion_radius": 40.0, "neighbor_min": 5,\n             "description": "Lagrangian", "approximation": "Cauchy" }\n}'}]}],
+  b:[['导出 PDF',0],['复制参数 JSON',0],['关闭',1]]};
+
+D['D-061']={t:'3D 视图设置',s:'D-061 · 可视化 → 3D 视图设置… · 渲染走 egui-wgpu Callback',tabs:[{n:'显示与相机',g:[
+  {t:'显示',f:[['显示内容',T.ms,'点云',['点云','曲面网格','三角化面片'],''],
+    ['点大小',T.rng,'2.0 / 0.5…12',''],
+    ['按变量着色',T.sel,'u',['u','v','w','exx','eyy','ezz','exy','eyz','ezx','zncc','zncc_r1r2','iteration_step']],
+    ['色图',T.sel,'Jet',['Gray','Jet','Turbo','Viridis','Inferno','Rainbow']],
+    ['色标范围',T.rad,'自动',['自动','手动']],
+    ['不透明度',T.rng,'1.0 / 0…1',''],
+    ['显示坐标轴',T.chk,true,''],['显示比例尺',T.chk,true,'']]},
+  {t:'相机',f:[['视角预设',T.btns,['等轴测','前','后','左','右','上','下'],''],
+    ['投影',T.rad,'透视',['透视','正交']],
+    ['视场角',T.rng,'45° / 10…90','仅透视']]},
+  {t:'光照与裁剪',f:[['环境光 / 漫反射',T.text,'0.4 / 0.8',''],
+    ['光照方向',T.sel,'相机光',['相机光','头顶光','自定义']],
+    ['包围盒裁剪',T.text,'全范围','六滑块'],
+    ['按变量阈值裁剪',T.text,'全范围','双滑块']]}]}],
+  b:[['恢复默认视角',0],['取消',0],['应用',1]]};
+
+D['D-062']={t:'云图设置',s:'D-062 · 可视化 → 云图设置… · 绑定 hicorr_io::image::{ColorMap, MapRange}',tabs:[{n:'云图',g:[{t:'',f:[
+  ['变量',T.sel,'u',['u','v','w','exx','eyy','ezz','exy','eyz','ezx','zncc','zncc_r1r2','deformation_increment','iteration_step']],
+  ['色图',T.sel,'Jet',['Gray','Jet','Turbo','Viridis','Inferno','Rainbow']],
+  ['范围模式',T.rad,'全局自动',['全局自动','逐帧自动','手动']],
+  ['范围 min / max',T.text,'−0.42 / 2.87','手动时 min < max'],
+  ['对数标度',T.chk,false,'幅值跨量级时'],
+  ['等值线',T.chk,false,''],
+  ['等值线数量',T.int,'10',''],
+  ['等值线标注',T.chk,true,''],
+  ['平滑',T.sel,'无',['无','高斯','中值']],
+  ['平滑核',T.int,'3','奇数'],
+  ['无效点',T.sel,'透明',['透明','黑色','白色','灰色']],
+  ['叠加 POI 点',T.chk,true,''],['叠加矢量',T.chk,false,''],
+  ['叠加 ROI 轮廓',T.chk,true,''],['显示色标条',T.chk,true,'']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-063']={t:'矢量图设置',s:'D-063 · 可视化 → 矢量图设置…',tabs:[{n:'矢量',g:[{t:'',f:[
+  ['矢量分量',T.sel,'(u, v)',['(u, v)','(u, v, w)']],
+  ['抽稀步长',T.int,'2','每 N 个点画一个箭头'],
+  ['箭头缩放',T.rng,'1.0 / 0.1…20',''],
+  ['固定长度',T.chk,false,'勾选则长度统一，只表方向'],
+  ['按幅值着色',T.chk,true,''],
+  ['色图',T.sel,'Jet',['Gray','Jet','Turbo','Viridis','Inferno','Rainbow']],
+  ['显示图例',T.chk,true,''],
+  ['参考箭头',T.chk,true,'右上角显示“1 px / 1 mm”比例箭头']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-064']={t:'剖面 / 切片',s:'D-064 · 可视化 → 剖面 / 切片… · 缺口：需新增剖面采样 sample_profile()',tabs:[
+  {n:'剖面线',g:[{t:'2D / 3D 表面',f:[
+    ['定义方式',T.rad,'两点',['两点','水平线','竖直线']],
+    ['起点 / 终点',T.text,'(180, 384) → (2200, 384)','可在视口点击拾取'],
+    ['采样点数',T.int,'200',''],
+    ['带宽（垂直方向平均）',T.int,'1','px'],
+    ['显示变量',T.ms,'u',['u','v','w','exx','eyy','exy','zncc']]]}]},
+  {n:'切片',g:[{t:'体积 DVC',f:[
+    ['切片轴',T.sel,'Z',['X','Y','Z']],
+    ['切片位置',T.rng,'200 / 0…399',''],
+    ['厚度',T.int,'1','体素'],
+    ['显示变量',T.sel,'u',['u','v','w','exx','eyy','ezz','exy','eyz','ezx','zncc']]]}]},
+  {n:'导出',g:[{t:'',f:[['结果展示',T.ro,'在 ViewProfile 中以曲线 + 数据表展示',''],['',T.btns,['导出 CSV','导出 PNG'],'']]}]}],
+  b:[['取消',0],['应用',1]]};
+
+D['D-065']={t:'时间曲线',s:'D-065 · 可视化 → 时间曲线… · 缺口：需新增 ResultIndex 按帧读取',tabs:[{n:'曲线',g:[
+  {t:'数据源',f:[['数据源',T.rad,'选中区域均值',['选中点','选中区域均值','全部点平均','指定点列表']],
+    ['X 轴',T.sel,'帧号',['帧号','时间 (s)','另一变量']],
+    ['Y 轴变量',T.ms,'u, v',['u','v','w','exx','eyy','ezx','zncc'],'最多 4 条'],
+    ['平滑',T.sel,'无',['无','移动平均','Savitzky-Golay']],
+    ['显示误差带',T.chk,true,'区域均值时显示标准差带'],
+    ['标记异常帧',T.chk,true,'ZNCC 低于阈值或未收敛的帧']]},
+  {t:'指定点列表',tbl:{h:['#','x','y'],r:[['417','512.0','384.0'],['418','528.0','384.0']]}},
+  {t:'',f:[['',T.btns,['导出 CSV','导出 PNG'],'']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-066']={t:'图像显示设置',s:'D-066 · 可视化 → 图像显示设置…（仅影响显示，不改变算法输入）',tabs:[{n:'显示',g:[{t:'',f:[
+  ['亮度',T.rng,'0 / −255…255',''],
+  ['对比度',T.rng,'1.00 / 0.1…5',''],
+  ['伽马',T.rng,'1.00 / 0.1…3',''],
+  ['自动拉伸',T.sel,'无',['无','1%–99%','3σ','全范围']],
+  ['伪彩',T.sel,'无',['无','Gray','Jet','Turbo','Viridis']],
+  ['插值',T.sel,'双线性',['最近邻','双线性']],
+  ['叠加层',T.ms,'ROI, POI 网格',['ROI','POI 网格','标定特征','极线','位移矢量','色标']],
+  ['同步左右视图',T.chk,true,'缩放与平移联动'],
+  ['显示像素坐标',T.chk,true,'鼠标处坐标读数']]}]}],b:[['恢复默认',0],['取消',0],['应用',1]]};
+
+D['D-067']={t:'图层',s:'D-067 · 可视化 → 图层…',tabs:[{n:'图层',g:[
+  {t:'图层列表（可拖拽排序）',tbl:{h:['可见','名称','类型','不透明度','顺序'],r:[
+    ['☑','左相机图像','图像','100%','1'],
+    ['☑','右相机图像','图像','100%','2'],
+    ['☑','ROI 轮廓','矢量','100%','3'],
+    ['☑','POI 网格','点','70%','4'],
+    ['☑','云图 u','标量场','100%','5'],
+    ['☐','位移矢量','矢量','100%','6']]}},
+  {t:'',f:[['',T.btns,['上移','下移','删除','全部可见','全部隐藏'],'']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-068']={t:'布局',s:'D-068 · 可视化 → 布局… · 写入 <project>/ui_layout.json',tabs:[{n:'布局',g:[{t:'预设',f:[
+  ['预设',T.rad,'标准',['标准','纯 2D','纯 3D 重构','标定向导','计算调参','报告浏览']],
+  ['左停靠区宽度',T.int,'260','px'],
+  ['右停靠区宽度',T.int,'300','px'],
+  ['底部停靠区高度',T.int,'180','px'],
+  ['显示栏',T.ms,'菜单栏, 工具栏, 状态栏',['菜单栏','工具栏','状态栏']],
+  ['随项目保存布局',T.chk,true,'写入 ui_layout.json'],
+  ['自定义布局',T.btns,['保存为自定义布局','恢复默认布局'],'']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-070']={t:'设备与 GPU',s:'D-070 · 工具 → 设备与 GPU… · 绑定 hicorr_gpu::DeviceInfo',tabs:[
+  {n:'设备',g:[{t:'GPU（hicorr_gpu::DeviceInfo）',f:[
+    ['设备名称',T.ro,'NVIDIA GeForce RTX 4070 Laptop GPU','DeviceInfo::name'],
+    ['计算能力',T.ro,'sm_89','DeviceInfo::compute_capability'],
+    ['显存',T.ro,'8.0 GiB','DeviceInfo::total_memory'],
+    ['流处理器数',T.ro,'36','DeviceInfo::multiprocessors'],
+    ['单行摘要',T.ro,'NVIDIA GeForce RTX 4070 Laptop GPU (sm_89, 8.0 GiB, 36 SMs)','DeviceInfo::summary()']]},
+    {t:'主机与构建',f:[
+      ['CPU',T.ro,'AMD Ryzen 9 7940HS · 16 线程',''],
+      ['各 crate 版本',T.ro,'hicorr 0.1.0 · hicorr-dic 0.1.0 · hicorr-stereo 0.1.0 · hicorr-acq 0.1.0 …','VERSION 常量'],
+      ['构建 feature',T.ro,'stereo, sift, gpu',''],
+      ['CUDA 驱动 / rustc',T.ro,'12.9 / rustc 1.75.0 (stable)','']]},
+    {t:'',f:[['',T.btns,['刷新','运行基准测试','复制信息'],'']]}]},
+  {n:'基准测试',g:[{t:'CPU vs GPU（当前参数各跑 10 帧）',tbl:{h:['设备','总耗时','P50','P99','最大结果差异'],r:[
+    ['CPU (16 线程)','5.32 s','512 ms','601 ms','—'],
+    ['RTX 4070 Laptop','2.96 s','284 ms','331 ms','2.1e-5 px']]}}]}],
+  b:[['关闭',1]]};
+
+D['D-071']={t:'性能与线程',s:'D-071 · 工具 → 性能与线程… · 绑定 --threads、hicorr_acq::BufferPool',tabs:[{n:'性能',g:[{t:'',f:[
+  ['工作线程数',T.int,'0','0 = 全部核心'],
+  ['线程亲和性',T.sel,'自动',['自动','紧凑','分散']],
+  ['内存上限',T.int,'0','MB，0 = 不限；超限时减少并发'],
+  ['缓冲池帧数',T.int,'32',''],
+  ['大页内存',T.chk,false,''],
+  ['实时优先级',T.chk,false,'采集线程提优先级'],
+  ['性能分析',T.chk,false,'开启后记录每阶段耗时']]}]}],b:[['取消',0],['应用',1]]};
+
+D['D-072']={t:'参数预设',s:'D-072 · 工具 → 参数预设… · 统一管理 D-050 / D-041 / D-062 等对话框的参数集',tabs:[
+  {n:'预设',g:[
+    {t:'内置（只读）',tbl:{h:['名称','适用类型','说明'],r:[
+      ['快速预览','2D','子区 16，不细化，用于快速看趋势'],
+      ['标准 2D','2D','子区 20，IC-GN 一阶'],
+      ['高精度 3D','立体','子区 20/16，立体 IC-GN 二阶，应变开启'],
+      ['发表结果复现','全部','LocalBspline + IC-GN 一阶 + 固定精度 8'],
+      ['大位移 / 低纹理','全部','金字塔 3 层 + IC-LM 一阶']]}},
+    {t:'用户预设',tbl:{h:['名称','适用类型','创建时间','备注','操作'],r:[
+      ['A03 试件专用','立体','2026-09-25 10:12','视差 31.4','载入 / 编辑 / 复制 / 删除 / 导出'],
+      ['高噪声试样','2D','2026-09-18 15:40','—','载入 / 编辑 / 复制 / 删除 / 导出']]}},
+    {t:'',f:[['',T.btns,['新建','从当前参数创建','导入 JSON','导出 JSON','设为默认'],'']]}]}],
+  b:[['关闭',1]]};
+
+D['D-073']={t:'日志设置',s:'D-073 · 工具 → 日志设置…',tabs:[{n:'日志',g:[{t:'',f:[
+  ['控制台级别',T.sel,'INFO',['TRACE','DEBUG','INFO','WARN','ERROR']],
+  ['文件级别',T.sel,'DEBUG',['TRACE','DEBUG','INFO','WARN','ERROR']],
+  ['日志目录',T.dir,'logs/',''],
+  ['单文件上限',T.int,'32','MB，轮转'],
+  ['保留文件数',T.int,'5',''],
+  ['记录采集统计',T.chk,true,'每秒一行'],
+  ['记录每帧耗时',T.chk,false,'会显著增大日志'],
+  ['崩溃转储',T.chk,true,'panic 时写 dump']]}]}],b:[['取消',0],['应用',1],['打开日志目录',0]]};
+
+D['D-074']={t:'脚本 / 批处理',s:'D-074 · 工具 → 脚本 / 批处理… · 对应 hicorr-cli 的 dic2d / dvc3d 子命令',tabs:[
+  {n:'运行脚本',g:[{t:'',f:[['脚本文件',T.path,'scripts/A03_batch.hicorr-script',''],
+    ['将要执行的操作',T.ro,'1) 导入序列  2) 载入标定  3) 生成 POI  4) 计算 500 帧  5) 导出 CSV + 云图','']]}]},
+  {n:'录制',g:[{t:'',f:[['',T.btns,['开始录制','停止','保存脚本'],'录制期间把界面操作序列化为脚本']]}]},
+  {n:'命令行等价',g:[{t:'可直接复制到终端或批处理文件',ta:'hicorr dic2d \\\n  --reference images/frame_000000_L.tif \\\n  --target    images/frame_000128_L.tif \\\n  --auto-grid 8 --subset 20 \\\n  --guess fftcc --refine icgn1 --interpolant bspline \\\n  --convergence 1e-4 --max-iterations 30 --zncc 0.9 \\\n  --strain 40 --strain-neighbors 5 \\\n  --strain-description lagrangian --strain-approximation cauchy \\\n  -o results/table --map u --map v --map zncc --map-image'}]}],
+  b:[['取消',0],['运行',1]]};
+
+D['D-075']={t:'首选项',s:'D-075 · 工具 → 首选项…（Ctrl+,）',tabs:[
+  {n:'常规',g:[{t:'',f:[['语言',T.sel,'简体中文',['简体中文','English']],
+    ['主题',T.sel,'跟随系统',['跟随系统','浅色','深色']],
+    ['启动时行为',T.sel,'显示欢迎页',['新建项目','打开上次项目','显示欢迎页']],
+    ['自动保存间隔',T.int,'5','分钟'],['撤销栈深度',T.int,'50',''],
+    ['确认对话框策略',T.sel,'仅危险操作',['全部显示','仅危险操作','从不显示']]]}]},
+  {n:'默认路径',g:[{t:'',f:[['项目根目录',T.dir,'~/Documents/hicorr',''],['图像目录',T.dir,'~/Pictures',''],
+    ['结果目录',T.dir,'~/Documents/hicorr/results',''],['标定文件目录',T.dir,'~/Documents/hicorr/calib',''],
+    ['日志目录',T.dir,'~/Documents/hicorr/logs','']]}]},
+  {n:'单位与格式',g:[{t:'',f:[['长度单位',T.sel,'mm',['px','mm','m']],
+    ['应变单位',T.sel,'µε',['无量纲','µε','%']],['小数位数',T.int,'8','0–17'],
+    ['日期时间格式',T.text,'yyyy-MM-dd HH:mm:ss',''],
+    ['CSV 默认分隔符',T.sel,',',[',',';','\\t']]]}]},
+  {n:'计算',g:[{t:'',f:[['默认项目类型',T.sel,'3D 立体 DIC',['2D DIC','3D 立体 DIC','体积 DVC']],
+    ['默认预设',T.sel,'高精度 3D',['快速预览','标准 2D','高精度 3D','发表结果复现','大位移 / 低纹理']],
+    ['计算完成后自动导出',T.chk,false,''],['计算完成后自动打开报告',T.chk,false,'']]}]},
+  {n:'外观',g:[{t:'',f:[['字体',T.sel,'Noto Sans SC',['Noto Sans SC','系统默认','JetBrains Mono']],
+    ['字号缩放',T.rng,'1.00 / 0.8…1.6',''],['界面密度',T.sel,'标准',['紧凑','标准','宽松']],
+    ['图标大小',T.int,'20','px'],['工具提示延时',T.int,'400','ms']]}]},
+  {n:'高级',g:[{t:'',f:[['启用实验特性',T.chk,false,''],['GPU 默认选择',T.sel,'自动',['CPU','GPU','自动']],
+    ['日志级别',T.sel,'INFO',['TRACE','DEBUG','INFO','WARN','ERROR']],
+    ['参数文件位置',T.ro,'%APPDATA%/hicorr-studio/settings.json','']]},
+    {t:'',f:[['',T.btns,['打开配置目录','重置所有设置'],'']]}]}],
+  b:[['取消',0],['应用',0],['确定',1]]};
+
+D['D-076']={t:'诊断自检',s:'D-076 · 工具 → 诊断自检…',tabs:[{n:'检查项',g:[
+  {t:'',tbl:{h:['','检查项','耗时','结果'],r:[
+    ['✓','工作区完整性','2 ms','hicorr 0.1.0 / hicorr-dic 0.1.0 … feature 一致'],
+    ['✓','文件系统','11 ms','读写权限正常，可用空间 88.4 GB'],
+    ['✓','相机 SDK','142 ms','GenTL producer 已加载，发现 3 台设备'],
+    ['✓','GPU','318 ms','RTX 4070 Laptop · 驱动 12.9 · 小规模计算通过'],
+    ['✓','算法自检','1.24 s','合成位移 0.2500 px → 实测 0.2501 px，误差 1.0e-4 px'],
+    ['✗','标定文件','8 ms','stereo_calib.yml 可加载，但 prepare() 失败：fx = 0']]}},
+  {t:'',f:[['',T.btns,['全部运行','仅运行失败项','导出诊断包…'],'']]}]}],b:[['关闭',1]]};
+
+D['D-080']={t:'快捷键一览',s:'D-080 · 帮助 → 快捷键一览…（F1）',tabs:[{n:'快捷键',g:[
+  {t:'文件与项目',tbl:{h:['快捷键','命令'],r:[['Ctrl+N','新建项目'],['Ctrl+O','打开项目'],
+    ['Ctrl+S','保存项目'],['Ctrl+Shift+S','项目另存为'],['Ctrl+I','导入图像序列'],['Ctrl+E','导出结果表']]}},
+  {t:'采集与计算',tbl:{h:['快捷键','命令'],r:[['F5 / F6','开始 / 停止采集'],['F7','单帧采集'],
+    ['F8','实时预览'],['F9','运行计算'],['F10','暂停 / 继续'],['Shift+F10','取消计算'],['Ctrl+P','计算参数']]}},
+  {t:'视图',tbl:{h:['快捷键','命令'],r:[['Home','重置视图'],['Ctrl+Tab','切换中央视口'],
+    ['Ctrl+0 / Ctrl+1','适配窗口 / 1:1'],['Ctrl+2','聚焦选中 POI'],['Space','时间轴播放 / 暂停'],
+    ['← / →','上一帧 / 下一帧'],['Delete','删除选中 POI'],['Esc','取消当前对话框'],['F1','快捷键一览']]}}]}],
+  b:[['导出为 PDF',0],['关闭',1]]};
+
+D['D-081']={t:'关于 hicorr-studio',s:'D-081 · 帮助 → 关于…',tabs:[{n:'关于',g:[{t:'',f:[
+  ['产品',T.ro,'hicorr-studio',''],
+  ['版本',T.ro,'0.1.0 (build 2026-09-25)',''],
+  ['Git commit',T.ro,'—',''],
+  ['rustc',T.ro,'1.75.0 (stable)',''],
+  ['核心库',T.ro,'hicorr 0.1.0 · hicorr-core 0.1.0 · hicorr-dic 0.1.0 · hicorr-stereo 0.1.0',''],
+  ['许可证',T.ro,'MPL-2.0',''],
+  ['项目主页',T.ro,'https://github.com/hicorr/hicorr',''],
+  ['第三方许可证',T.ro,'egui / eframe / wgpu / image / tiff / rayon / clap …（可滚动查看）','']]},
+  {t:'',f:[['',T.btns,['复制版本信息'],'']]}]}],b:[['关闭',1]]};
+
+D['D-082']={t:'导出诊断包',s:'D-082 · 帮助 → 导出诊断包… · 不含任何凭据',tabs:[{n:'内容',g:[{t:'',f:[
+  ['输出文件',T.path,'diagnostics_20260925.zip',''],
+  ['包含日志',T.chk,true,'最近 N 个日志文件'],
+  ['包含配置',T.chk,true,'项目参数、首选项（不含凭据）'],
+  ['包含崩溃转储',T.chk,true,''],
+  ['包含系统信息',T.chk,true,'CPU / 内存 / GPU / OS'],
+  ['包含缩略图',T.chk,false,'前 3 帧降采样图，便于复现问题'],
+  ['日志行数上限',T.int,'5000','']]}]}],b:[['取消',0],['导出',1]]};
+
+D['D-002']={t:'打开项目',s:'D-002 · 文件 → 打开项目…（Ctrl+O）',tabs:[{n:'最近项目',g:[
+  {t:'最近打开（最多 10 条）',tbl:{h:['项目','路径','修改时间'],r:[
+    ['铝合金拉伸试验 A03','D:/Code/hicorr/projects/A03.hicorr','2026-09-25 11:12'],
+    ['钛合金压缩 B07','D:/data/B07.hicorr','2026-09-24 16:40'],
+    ['焊缝疲劳 W12','D:/data/W12.hicorr','2026-09-20 09:03']]}},
+  {t:'',f:[['项目文件',T.path,'D:/Code/hicorr/projects/A03.hicorr',''],
+    ['版本兼容',T.note,['i','项目由 v0.2 创建而当前为 v0.3 时，弹出确认：「升级后旧版本无法打开，继续？」']]]}]}],
+  b:[['取消',0],['打开',1]]};
+
+D['D-003']={t:'项目另存为',s:'D-003 · 文件 → 项目另存为…（Ctrl+Shift+S）',tabs:[{n:'另存为',g:[{t:'',f:[
+  ['目标路径',T.dir,'D:/data/A03_copy.hicorr','必须非空且不等于当前项目目录'],
+  ['复制图像文件',T.chk,true,''],
+  ['复制结果文件',T.chk,true,''],
+  ['压缩项目',T.chk,false,'']]}]}],b:[['取消',0],['保存',1]]};
+
+/* ============================ 菜单与工具栏 ============================ */
+const M = (l,d,k)=>({l,d,k});
+const S = ()=>({sep:true});
+const MENUS=[
+ {l:'文件(F)',i:[M('新建项目…','D-001','Ctrl+N'),M('打开项目…','D-002','Ctrl+O'),M('保存项目',null,'Ctrl+S'),M('项目另存为…','D-003','Ctrl+Shift+S'),M('关闭项目','CONFIRM',null),S(),
+   {g:'导入'},M('导入图像序列…','D-004','Ctrl+I'),M('导入图像对…','D-004',null),M('导入体数据 (Volume)…','D-005',null),M('导入标定文件…',null,null),M('导入 POI 文件 (CSV)…',null,null),S(),
+   {g:'导出'},M('导出结果表 (CSV)…','D-020','Ctrl+E'),M('导出云图 (PNG/TIFF)…','D-021',null),M('导出点云 (PLY)…','D-022',null),M('导出报告 (HTML/PDF)…','D-023',null),M('批量导出…','D-024',null),S(),
+   M('退出',null,'Alt+F4')]},
+ {l:'相机(C)',i:[M('相机管理器…','D-030',null),M('相机属性…','D-031',null),M('触发与同步…','D-032',null),M('采集设置…','D-033',null),S(),
+   M('开始采集',null,'F5'),M('停止采集',null,'F6'),M('单帧采集',null,'F7'),M('实时预览',null,'F8'),S(),
+   M('采集为参考帧',null,null),M('清空帧缓冲','CONFIRM',null)]},
+ {l:'标定(B)',i:[M('标定板设置…','D-040',null),M('采集标定图像…','D-041',null),M('检测标定特征…','D-042',null),M('求解标定…','D-043',null),
+   M('标定报告…','D-044',null),M('极线检查…','D-045',null),S(),M('手动编辑内参…','D-046',null),M('加载标定文件…',null,null),M('保存标定文件…',null,null)]},
+ {l:'计算(D)',i:[M('计算参数…','D-050','Ctrl+P'),M('ROI 编辑器…','D-051',null),M('POI 网格…','D-052',null),M('参考帧设置…','D-053',null),
+   M('时序种子与金字塔…','D-054',null),M('实时引擎策略…','D-055',null),S(),
+   M('立体匹配设置…','D-056',null),M('应变计算设置…','D-057',null),S(),
+   M('运行计算','D-058','F9'),M('暂停 / 继续',null,'F10'),M('取消计算','CONFIRM','Shift+F10'),S(),
+   M('批量序列计算…','D-059',null),M('计算报告…','D-060',null)]},
+ {l:'可视化(V)',i:[M('3D 视图设置…','D-061',null),M('云图设置…','D-062',null),M('矢量图设置…','D-063',null),
+   M('剖面 / 切片…','D-064',null),M('时间曲线…','D-065',null),S(),M('图像显示设置…','D-066',null),
+   M('图层…','D-067',null),M('布局…','D-068',null),S(),M('重置视图',null,'Home')]},
+ {l:'工具(T)',i:[M('设备与 GPU…','D-070',null),M('性能与线程…','D-071',null),M('参数预设…','D-072',null),
+   M('日志设置…','D-073',null),M('脚本 / 批处理…','D-074',null),S(),M('首选项…','D-075','Ctrl+,')]},
+ {l:'帮助(H)',i:[M('快捷键一览…','D-080','F1'),M('用户手册',null,null),M('关于 hicorr-studio…','D-081',null),
+   M('诊断自检…','D-076',null),M('导出诊断包…','D-082',null)]}
+];
+const ICONS={
+ open:'<path d="M3 6h5l2 2h8v9H3z"/>',acq:'<circle cx="12" cy="12" r="3.5"/><path d="M4 7h3l1.5-2h7L17 7h3v11H4z"/>',
+ calib:'<path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+ roi:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M9 9h6v6H9z"/>',
+ run:'<path d="M7 5l11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',
+ reset:'<path d="M4 10a8 8 0 1 1 1.6 5"/><path d="M4 5v5h5"/>',
+ cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+ map:'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path d="M9 3v16M15 5v16"/>',
+ vec:'<path d="M4 20L18 6"/><path d="M12 6h6v6"/>',prof:'<path d="M3 18l5-9 4 5 4-11 5 15"/>',
+ exp:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+ log:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 8h.01"/>'
+};
+const TOOLS=[
+ {l:'打开',i:'open',d:'D-002',tt:'打开项目 (Ctrl+O)'},
+ {l:'采集',i:'acq',d:null,tt:'开始 / 停止采集 (F5 / F6)',on:true},
+ {l:'标定',i:'calib',d:'D-041',tt:'标定向导'},
+ {sep:1},
+ {l:'ROI',i:'roi',d:'D-051',tt:'ROI 编辑器'},
+ {l:'计算',i:'run',d:'D-058',tt:'运行计算 (F9)，校验失败时弹出 D-058'},
+ {l:'暂停',i:'pause',d:null,tt:'暂停 / 继续 (F10)'},
+ {l:'重置',i:'reset',d:'CONFIRM',tt:'清空全部计算结果'},
+ {sep:1},
+ {l:'三维',i:'cube',d:'D-061',tt:'聚焦 3D 重构视口'},
+ {l:'云图',i:'map',d:'D-062',tt:'聚焦云图视口'},
+ {l:'矢量',i:'vec',d:'D-063',tt:'聚焦矢量视口'},
+ {l:'剖面',i:'prof',d:'D-064',tt:'剖面 / 切片'},
+ {sep:1},
+ {l:'导出',i:'exp',d:'D-020',tt:'导出结果表 (Ctrl+E)'},
+ {sep:1},
+ {l:'设置',i:'gear',d:'D-075',tt:'首选项 (Ctrl+,)'},
+ {l:'日志',i:'log',d:null,tt:'显示 / 隐藏底部停靠区'},
+ {l:'关于',i:'info',d:'D-081',tt:'关于 hicorr-studio'}
+];
+
+/* ============================ 渲染 ============================ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+
+function buildMenus(){
+  const bar=$('#menubar');
+  MENUS.forEach(m=>{
+    const d=el('div','menu',m.l);
+    const dd=el('div','dropdown');
+    m.i.forEach(it=>{
+      if(it.sep){dd.appendChild(el('div','sep'));return;}
+      if(it.g){dd.appendChild(el('div','grp',it.g));return;}
+      const mi=el('div','mi');
+      mi.innerHTML='<span>'+it.l+'</span><span class="k">'+(it.k||'')+'</span>';
+      if(it.d)mi.dataset.dlg=it.d;
+      mi.dataset.avail=(it.d==='CONFIRM'?'warn':'ok');
+      dd.appendChild(mi);
+    });
+    d.appendChild(dd);bar.appendChild(d);
+    d.onclick=e=>{
+      const open=d.classList.contains('open');
+      $$('.menu').forEach(x=>x.classList.remove('open'));
+      if(!open)d.classList.add('open');
+      e.stopPropagation();
+    };
+  });
+  document.addEventListener('click',()=>$$('.menu').forEach(x=>x.classList.remove('open')));
+}
+
+function buildToolbar(){
+  const tb=$('#toolbar');
+  TOOLS.forEach(t=>{
+    if(t.sep){tb.appendChild(el('div','tbsep'));return;}
+    const b=el('button','tb','<svg viewBox="0 0 24 24">'+ICONS[t.i]+'</svg><span>'+t.l+'</span>');
+    b.dataset.tt=t.tt;if(t.d)b.dataset.dlg=t.d;if(t.on)b.classList.add('on');
+    tb.appendChild(b);
+  });
+}
+
+function tabGroups(){
+  $$('.tabs').forEach(g=>{
+    g.onclick=e=>{
+      const b=e.target.closest('.tab');if(!b)return;
+      $$('.tab',g).forEach(x=>x.classList.remove('active'));b.classList.add('active');
+      const scope=g.dataset.group==='right'?g.parentElement:g.parentElement;
+      const ids=$$('.tab',g).map(x=>x.dataset.p);
+      ids.forEach(id=>{const p=document.getElementById(id);if(p)p.hidden=(id!==b.dataset.p);});
+      if(b.dataset.r){/* 视口③ 切换为示意 */}
+    };
+  });
+}
+
+function znccBar(){
+  const box=$('#zncc');if(!box)return;
+  for(let i=0;i<60;i++){
+    const v=Math.sin(i/7)*0.06+0.9+(i%17===0?-0.22:0);
+    const b=el('i');b.style.height=Math.max(6,Math.min(100,v*100-24))+'%';
+    if(v<0.75)b.classList.add('bad');box.appendChild(b);
+  }
+}
+
+/* ---- 对话框渲染 ---- */
+let curDlg=null;
+function field(f){
+  const [lab,type,val,opt,hint]=f;
+  const row=el('div','f');
+  row.appendChild(el('label',null,lab));
+  const c=el('div','ctl');
+  const add=(node,unit)=>{c.appendChild(node);if(unit)c.appendChild(el('span','unit',unit));};
+  switch(type){
+    case T.text: case T.int: case T.float: case T.path: case T.dir: {
+      const i=document.createElement('input');i.type=(type===T.text?'text':'number');
+      if(type===T.path||type===T.dir)i.type='text';
+      i.value=val;add(i, typeof opt==='string'?opt:'');break;}
+    case T.sel:{
+      const s=document.createElement('select');(opt||[]).forEach(o=>{
+        const op=document.createElement('option');op.textContent=o;if(o===val)op.selected=true;s.appendChild(op);});
+      add(s);break;}
+    case T.chk:{const w=el('label','chk');const i=document.createElement('input');i.type='checkbox';i.checked=!!val;
+      w.appendChild(i);w.appendChild(document.createTextNode('启用'));add(w);break;}
+    case T.rad:{
+      const opts=Array.isArray(opt)?opt:[];
+      opts.forEach(o=>{const w=el('label','chk');const i=document.createElement('input');
+        i.type='radio';i.name='r'+Math.random().toString(36).slice(2);i.checked=(o===val);
+        w.appendChild(i);w.appendChild(document.createTextNode(o));c.appendChild(w);});
+      break;}
+    case T.rng:{
+      const r=document.createElement('input');r.type='range';r.min=0;r.max=100;r.value=50;add(r,val);break;}
+    case T.ta:{const t=document.createElement('textarea');t.value=val;add(t);break;}
+    case T.ro:{add(el('span','ro',val));break;}
+    case T.ms:{
+      const list=Array.isArray(opt)?opt:[];const on=String(val).split(',').map(s=>s.trim());
+      list.forEach(o=>{const w=el('label','chk');const i=document.createElement('input');i.type='checkbox';
+        i.checked=on.includes(o);w.appendChild(i);w.appendChild(document.createTextNode(o));c.appendChild(w);});
+      break;}
+    case T.btns:{
+      const list=Array.isArray(val)?val:[val];
+      list.forEach(o=>c.appendChild(el('button','btn',o)));break;}
+    case T.wiz:{
+      const w=el('div','wizsteps');(val||[]).forEach((o,idx)=>{
+        const b=document.createElement('b');b.textContent=o;if(idx===opt)b.classList.add('on');w.appendChild(b);});
+      add(w);break;}
+    case T.note:{
+      const lvl=Array.isArray(val)?val[0]:'i';const txt=Array.isArray(val)?val[1]:val;
+      add(el('div','note '+lvl,txt));break;}
+  }
+  if(hint)c.appendChild(el('span','hint',hint));
+  row.appendChild(c);return row;
+}
+function table(tbl){
+  const t=el('table','mini');
+  const thead=document.createElement('thead');const tr=document.createElement('tr');
+  tbl.h.forEach(h=>tr.appendChild(el('th',null,h)));thead.appendChild(tr);t.appendChild(thead);
+  const tb=document.createElement('tbody');
+  tbl.r.forEach(r=>{const tr2=document.createElement('tr');r.forEach(c=>tr2.appendChild(el('td',null,c)));tb.appendChild(tr2);});
+  t.appendChild(tb);
+  const w=el('div','grp');w.appendChild(t);return w;
+}
+function renderDialog(id){
+  const spec=D[id];const host=$('#dlg');host.innerHTML='';
+  if(!spec){host.innerHTML='<header><h3>该命令无对话框</h3><p>此命令直接执行。</p></header>'
+    +'<footer><button class="btn primary">关闭</button></footer>';
+    bindClose(host);return;}
+  const h=el('header');h.appendChild(el('h3',null,spec.t));h.appendChild(el('p',null,spec.s));host.appendChild(h);
+  let body;
+  if(spec.tabs&&spec.tabs.length){
+    const tabs=el('div','tabs');
+    spec.tabs.forEach((t,i)=>{const b=el('button','tab'+(i?'':' active'),t.n);b.dataset.dt=i;tabs.appendChild(b);});
+    host.appendChild(tabs);
+    body=el('div','body');
+    spec.tabs.forEach((t,i)=>{const p=el('div',null,'');p.dataset.dp=i;p.hidden=!!i;
+      t.g.forEach(g=>{
+        if(g.tbl){p.appendChild(table(g.tbl));return;}
+        if(g.ta!=null){const w=el('div','grp');if(g.t)w.appendChild(el('h4',null,g.t));
+          const ta=document.createElement('textarea');ta.value=g.ta;ta.rows=13;
+          ta.style.width='100%';ta.style.fontFamily='var(--font-mono),ui-monospace,monospace';
+          ta.style.fontSize='12px';w.appendChild(ta);p.appendChild(w);return;}
+        const w=el('div','grp');if(g.t)w.appendChild(el('h4',null,g.t));
+        (g.f||[]).forEach(f=>w.appendChild(field(f)));p.appendChild(w);});
+      body.appendChild(p);});
+    host.appendChild(body);
+    tabs.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;
+      $$('.tab',tabs).forEach(x=>x.classList.remove('active'));b.classList.add('active');
+      $$('[data-dp]',body).forEach(p=>p.hidden=(p.dataset.dp!==b.dataset.dt));};
+  }else{
+    body=el('div','body');host.appendChild(body);
+  }
+  const f=el('footer');
+  (spec.b||[['关闭',1]]).forEach((b,i)=>{
+    if(i===0&&(spec.b||[]).length>2)f.appendChild(el('span','sp'));
+    const btn=el('button','btn'+(b[1]?' primary':''),b[0]);
+    if(b[0]==='取消'||b[0]==='关闭'||b[0]==='确定')btn.onclick=closeDlg;
+    f.appendChild(btn);});
+  host.appendChild(f);
+}
+function openDlg(id){curDlg=id;renderDialog(id);$('#scrim').classList.add('on');}
+function closeDlg(){$('#scrim').classList.remove('on');}
+function bindClose(root){$$('button',root).forEach(b=>b.onclick=closeDlg);}
+
+/* ---- 事件接线 ---- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-dlg]');
+  if(t){
+    const id=t.dataset.dlg;
+    $$('.menu').forEach(x=>x.classList.remove('open'));
+    if(id==='CONFIRM'){
+      openConfirm(t.textContent.trim()||'该操作');
+    } else openDlg(id);
+  }
+});
+function openConfirm(what){
+  const host=$('#dlg');host.innerHTML='';
+  const h=el('header');h.appendChild(el('h3',null,'确认操作'));h.appendChild(el('p',null,'通用确认框 · 所有破坏性操作统一使用'));host.appendChild(h);
+  const b=el('div','body');
+  b.appendChild(el('div','grp',null));
+  const g=el('div','grp');g.appendChild(el('h4',null,'危险级别：高'));
+  g.appendChild(el('div','note e','此操作不可撤销。受影响的对象：'+what));
+  b.appendChild(g);
+  const g2=el('div','grp');g2.appendChild(el('h4',null,'影响范围'));
+  g2.appendChild(el('div','ro','将清空 500 帧的计算结果、3D 重构数据与已导出的结果索引（磁盘上的文件不会被删除）。'));
+  b.appendChild(g2);
+  host.appendChild(b);
+  const f=el('footer');f.appendChild(el('span','sp'));
+  const c=el('button','btn primary','取消');c.onclick=closeDlg;
+  const k=el('button','btn danger','继续执行');k.onclick=closeDlg;
+  f.appendChild(c);f.appendChild(k);host.appendChild(f);
+}
+$('#scrim').onclick=e=>{if(e.target.id==='scrim')closeDlg();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();});
+
+/* ---- tooltip ---- */
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{
+  const t=e.target.closest('[data-tt]');
+  if(t){tip.textContent=t.dataset.tt;tip.style.display='block';
+    const r=t.getBoundingClientRect();tip.style.left=Math.min(r.left,innerWidth-360)+'px';
+    tip.style.top=(r.bottom+6)+'px';}
+});
+document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tt]'))tip.style.display='none';});
+document.addEventListener('mousemove',e=>{
+  if(tip.style.display==='block'){const t=e.target.closest('[data-tt]');
+    if(!t){tip.style.display='none';return;}
+    const r=t.getBoundingClientRect();tip.style.left=Math.min(r.left,innerWidth-360)+'px';tip.style.top=(r.bottom+6)+'px';}
+});
+
+buildMenus();buildToolbar();tabGroups();znccBar();
+</script>
+</body>
+</html>

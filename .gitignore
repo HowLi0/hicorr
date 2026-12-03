@@ -1,0 +1,91 @@
+# ---------------------------------------------------------------------------
+# Build output
+# ---------------------------------------------------------------------------
+# 16 GB in this checkout. Nothing under it is source, and every file in it is
+# reproducible from `cargo build`.
+/target/
+
+# Cargo's incremental and fingerprint caches, when they land outside `target/`.
+**/*.rs.bk
+*.pdb
+*.profraw
+*.profdata
+
+# The Tauri CLI regenerates these from `tauri.conf.json` and the command list;
+# they are build products, not configuration.
+crates/hicorr-app/gen/schemas/
+
+# ---------------------------------------------------------------------------
+# Test data and vendored third-party trees
+# ---------------------------------------------------------------------------
+# 1.8 GB: the DIC Challenge stereo sample and the 2D fixtures. The code that
+# reads them is source; the images are not, and GitHub refuses a file over
+# 100 MB outright (`StereoSample5 - Experimental Tension.zip` is 684 MB).
+#
+# `data/test2d` is small enough to commit if you want the smoke tests to run on
+# a fresh clone -- drop the line below and add the directory explicitly:
+#     !data/test2d/
+/data/
+
+# 17 MB of OpenCV headers and binaries kept as a reference for the calibration
+# stack. Vendored, third-party, and not built by this workspace.
+/API/opencv/
+
+# ---------------------------------------------------------------------------
+# Accidental output from a mis-parsed command
+# ---------------------------------------------------------------------------
+# `--help/` holds a frame sequence and `NVIDIA Corporation/` holds driver logs;
+# both were written here by tools that took an argument for a directory. They
+# are listed so a `git add .` cannot pick them up, and both can be deleted.
+/--help/
+/NVIDIA Corporation/
+
+# Editor restore points. The IDE writes `.<name>.wb-restore.<pid>` beside the
+# file it is editing; they are snapshots of a file that is already in the tree,
+# and committing them would put a second copy of every source file in the
+# repository under a name nobody reads.
+*.wb-restore.*
+
+# Scratch output from the CLI and from the examples. `--output PREFIX` writes
+# `<PREFIX>_table.csv`, `<PREFIX>_<VAR>.csv` and `<PREFIX>_<VAR>.svg` next to
+# each other, which is convenient and easy to leave behind.
+/tmp*/
+*.orig
+
+# ---------------------------------------------------------------------------
+# Editor and OS
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---------------------------------------------------------------------------
+# Python (the helper scripts in `tools/`)
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# ---------------------------------------------------------------------------
+# Local agent state
+# ---------------------------------------------------------------------------
+# WorkBuddy's project notes. Local to this checkout and not part of the build.
+.workbuddy-ai/
+
+# ---------------------------------------------------------------------------
+# What is deliberately NOT ignored
+# ---------------------------------------------------------------------------
+# `Cargo.lock` -- this workspace ships binaries (the CLI and the desktop app),
+# so the lock file is the reproducible build, not an implementation detail of a
+# library. Ignoring it would let `cargo install` resolve a different graph from
+# the one that was tested.
+#
+# `.cargo/config.toml` and `rust-toolchain.toml` -- `target-cpu=native` and the
+# pinned toolchain are both decisions the build depends on.
+#
+# `crates/hicorr-app/icons/` and `crates/hicorr-app/capabilities/` -- the first
+# is embedded into the executable at build time, the second is the Tauri
+# permission set.

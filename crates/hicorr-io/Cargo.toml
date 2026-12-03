@@ -1,0 +1,33 @@
+[package]
+name = "hicorr-io"
+description = "CSV, image and volume I/O for hicorr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["stereo"]
+# Pulls in `hicorr-stereo` so `IO2D::load_calibration` can hand back ready-made
+# `Calibration` values.  Turn it off for a minimal 2D-only build -- the raw
+# per-camera coefficient arrays are always available without it.
+stereo = ["dep:hicorr-stereo"]
+
+[dependencies]
+hicorr-core = { workspace = true }
+hicorr-stereo = { workspace = true, optional = true }
+rayon = { workspace = true }
+image = { workspace = true, default-features = false, features = [
+    "bmp",
+    "tiff",
+    "png",
+    "jpeg",
+] }
+# `image` depends on this already but does not expose multi-page reading, which
+# is the standard way a DVC volume is stored.  Depending on it directly costs
+# nothing extra and unlocks `load_volume_tiff`.
+tiff = "0.11"
+
+[dev-dependencies]
+hicorr-dic = { workspace = true, features = ["testutil"] }

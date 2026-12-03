@@ -1,0 +1,818 @@
+/* App-specific styles.
+ *
+ * Everything visual that the prototype already decided -- colours, the five-row
+ * and three-column grids, the tab and toolbar metrics, the tree and key/value
+ * rhythm -- lives in `prototype.css` and is not repeated here. This file only
+ * adds what a real application needs and a wireframe did not: a canvas under the
+ * overlays, honest empty states, and the few interactive affordances.
+ */
+
+/* ---------- 2D projects ---------- */
+/* The prototype's centre column is a stereo rig's: two camera viewports side by
+ * side, the 3D result below. A 2D sequence has no right camera, so the right
+ * half of that row would be a permanent "not applicable" panel -- half the
+ * window spent saying nothing. D-001 already specifies that a 2D project hides
+ * it; this is that rule, and `boot` is where a stereo project drops the class.
+ *
+ * Hiding it alone leaves camera and result stacked, and both are 4:3 content in
+ * a 3.1:1 box -- measured at a maximised 1721x1033 window, 42% of the centre is
+ * covered by pixels and the rest is letterbox. Turning the centre into one row
+ * of two columns instead (`.vprow` dissolves so the camera and the result become
+ * siblings) puts each in a 0.8:1 box and covers 60%. Same window, same content,
+ * half again as many pixels doing work. */
+#center.two-d{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+#center.two-d .vprow{display:contents}
+#center.two-d #vp-r{display:none}
+
+/* ---------- the camera / result split ---------- */
+/* The prototype fixes the two centre rows at 1.05fr / 1fr. That is the right
+ * first guess and the wrong permanent one: a calibration session reads the
+ * target in the camera viewports and the numbers in the result viewport, and
+ * which of the two deserves the height changes with what the user is doing. So
+ * the split is a variable the handle writes, and the result pane can be put
+ * away entirely -- `#center.result-collapsed` gives it a zero row.
+ *
+ * The handle stays in the grid in both states: it is the way back. */
+#center{grid-template-rows:var(--cam-row,1.05fr) 6px minmax(0,1fr)}
+#center.result-collapsed{grid-template-rows:1fr 6px 0}
+#center.result-collapsed #vp-result{display:none}
+
+#vsplit{position:relative;background:var(--vp);cursor:row-resize}
+#vsplit::after{content:'';position:absolute;left:0;right:0;top:2px;height:2px;
+  background:var(--border2);transition:background .12s}
+#vsplit:hover::after,#vsplit.dragging::after{background:var(--accent)}
+#center.two-d #vsplit{display:none}
+
+/* The result header's tab strip and its collapse chevron. */
+#vp-result .vphead .vptools{display:flex;gap:6px;align-items:center;min-width:0}
+#result-tabs{display:flex;gap:1px;overflow:hidden}
+#result-collapse{width:20px;padding:2px 0;font-size:10px;line-height:1}
+
+/* ---------- resizable bottom dock ---------- */
+/* 150px is right for the log and wrong for the result table, which is the one
+ * panel here that wants height. `#app`'s fourth track reads `var(--bottom)`, so
+ * dragging sets a number rather than rebuilding the whole row list. */
+#bottom{position:relative}
+#bottom::before{content:'';position:absolute;left:0;right:0;top:-4px;height:8px;
+  cursor:row-resize;z-index:5}
+body.resizing,body.resizing *{cursor:row-resize!important;user-select:none}
+
+/* ---------- bottom dock hidden ---------- */
+/* `#app`'s rows are the prototype's five fixed tracks. Hiding the dock has to
+ * drop its track as well, or the space stays as a band of `--bg`.
+ *
+ * `#bottom[hidden]{display:none}` is not redundant: `#bottom{display:flex}` is
+ * an id rule and outranks the user-agent's `[hidden]{display:none}`, so setting
+ * the attribute alone leaves the dock on screen. */
+#bottom[hidden]{display:none}
+#app.no-bottom{grid-template-rows:28px 40px 1fr 24px}
+
+/* ---------- log pane ---------- */
+/* The log is the one pane that has to fill its tab box and scroll inside it, so
+ * it is a flex column rather than the default block. That has to be a rule and
+ * not an inline `style`: an inline `display:flex` outranks `[hidden]`, and the
+ * log then stays on screen behind whichever tab was selected -- the result table
+ * arrived with three log lines above it. */
+#bt1{display:flex;flex-direction:column;padding:0}
+#bt1[hidden]{display:none}
+
+/* ---------- tab strips ---------- */
+/* Four two-to-four-character tabs plus their padding are wider than the 220px
+ * dock, so the prototype's `overflow-x:auto` puts a scrollbar under every tab
+ * strip and, once that is hidden, clips the last label. The strip still scrolls
+ * -- that is what keeps the tabs readable at a narrow dock width -- but the bar
+ * itself is not part of the design.
+ *
+ * 6px of side padding is what makes 项目树 + 计算参数 + 标定板 + 图层 fit in
+ * 220px at 12px with a CJK face; 8px overflows by a few pixels and cuts 图层
+ * in half, which is worse than the tighter rhythm. */
+.tabs{scrollbar-width:none}
+.tabs::-webkit-scrollbar{width:0;height:0}
+.dock>.tabs>.tab{padding:5px 6px}
+
+/* ---------- views that do not exist yet ---------- */
+/* The result viewport's five tabs are the prototype's. Four of them have no
+ * renderer behind them in this build, and a tab that switches to a blank canvas
+ * is indistinguishable from a bug. Disabled is the honest state: the shape of
+ * the design is still visible, and nothing pretends to work. */
+.vphead .tab:disabled{opacity:.4;cursor:not-allowed}
+.vphead .tab:disabled:hover{background:var(--panel2)}
+
+/* ---------- layer toggles ---------- */
+/* The checkbox replaces the prototype's `☑` glyph, which was text and could not
+ * be in either state. */
+.kv input[type=checkbox]{width:11px;height:11px;margin:0 6px 0 0;vertical-align:-1px;
+  accent-color:var(--accent);cursor:pointer}
+
+/* ---------- viewport canvas ---------- */
+/* The checkerboard stays behind the image: it is what tells the user that the
+ * area outside a rotated or letterboxed frame is background and not data. */
+.vpcanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.vpcanvas.grab{cursor:grabbing}
+
+/* ---------- empty states ---------- */
+/* Deliberately plain. A wireframe fills these with plausible numbers; a real
+ * application that shows a number nobody computed is worse than one that says
+ * it has nothing to show. */
+.empty{padding:10px 4px;font-size:12px;color:var(--dim);line-height:1.7}
+.empty b{font-weight:500;color:var(--muted)}
+
+/* ---------- toolbar ---------- */
+/* 清除 and 反选 are greyed when there is nothing to act on, but they still
+ * answer with a reason, so the cursor must not claim they are dead. The
+ * prototype's `.tb.off` is written for a static mock-up where "off" really did
+ * mean "does nothing". */
+#toolbar .tb.off{cursor:pointer}
+
+/* The subset radius sits in the toolbar because it is the one parameter a user
+ * changes while looking at the frame -- the subset windows are the feedback. */
+#toolbar .tbnum{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;height:100%;padding:0 8px;border-left:1px solid var(--border)}
+#toolbar .tbnum .row{display:flex;align-items:center;gap:3px}
+#toolbar .tbnum input{width:36px;height:17px;font:inherit;font-size:11.5px;
+  font-variant-numeric:tabular-nums;text-align:right;padding:0 3px;
+  background:var(--panel2);color:var(--fg);border:1px solid var(--border2);border-radius:4px}
+#toolbar .tbnum input:focus{outline:none;border-color:var(--accent)}
+#toolbar .tbnum .x{color:var(--dim);font-size:11px}
+#toolbar .tbnum .cap{font-size:10.5px;line-height:1;color:var(--muted)}
+
+/* ---------- progress ---------- */
+/* One bar, two places: the 运行 tab of the calculation dialog and the 进度 tab
+ * of the bottom dock. Same markup so they cannot drift. */
+.runbar{height:6px;border-radius:3px;background:var(--panel2);border:1px solid var(--border);
+  overflow:hidden;margin:3px 0 5px}
+.runbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s linear}
+.runlabel{font-size:11.5px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
+#progress .runbar{max-width:520px;margin-top:8px}
+#progress .runlabel{max-width:520px}
+
+/* The bar the current frame sits on. The prototype has no such state because a
+ * static mock-up has no current frame. */
+#zncc i.cur{outline:1px solid var(--accent);outline-offset:1px}
+
+/* ---------- tree ---------- */
+/* The row is a flex line so the file name can ellipsise while the index and
+ * the 参考 badge stay visible: an ellipsis over the whole row would eat the two
+ * numbers the user is actually picking by. */
+#tree .node,#spk-tree .node{display:flex;gap:6px;align-items:baseline;overflow:hidden}
+#tree .node .nm,#spk-tree .node .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tree .node.sel,#spk-tree .node.sel{background:var(--accent-bg);color:var(--accent)}
+#tree .node .n,#spk-tree .node .n{flex:none;font-variant-numeric:tabular-nums;color:var(--dim)}
+/* Always in the DOM, shown by the class: `markTree` moves this badge without
+ * rebuilding the row, so it cannot be part of the row's innerHTML. */
+#tree .node .tag,#spk-tree .node .tag{display:none}
+#tree .node.ref .tag,#spk-tree .node.ref .tag{display:inline}
+#tree .node,#tree .branch,#spk-tree .node,#spk-tree .branch{cursor:pointer}
+
+/* ---------- menu items that are not wired yet ---------- */
+.dropdown .mi.off{color:var(--dim);cursor:default}
+.dropdown .mi.off:hover{background:transparent;color:var(--dim)}
+
+/* ---------- result table ---------- */
+#resulttable{overflow:auto;max-height:100%}
+#resulttable table.mini{margin:0}
+#resulttable table.mini thead th{position:sticky;top:0;z-index:1}
+#resulttable td{font-variant-numeric:tabular-nums}
+
+/* ---------- code in hints ---------- */
+.hint code,#paramlist code{font-family:ui-monospace,Consolas,monospace;font-size:11px;
+  background:var(--panel2);border:1px solid var(--border);border-radius:3px;padding:0 3px}
+
+/* ---------- form dialogs ---------- */
+/* The prototype has no field-error rule: a wireframe has nothing to be wrong
+ * about. A row that failed `plan_check` colours its label and shows the message
+ * under the control, which is where the eye already is. */
+.f.bad>label{color:var(--err)}
+.f .hint.bad{color:var(--err);flex-basis:100%;margin-top:-2px}
+.f input:disabled,.f select:disabled{opacity:.5}
+
+/* The footer's left-hand slot: the first complaint, or the derived numbers when
+ * there is none. One line, because a form that grows taller as it is filled in
+ * moves the buttons out from under the pointer. */
+.dlg footer .fstatus{flex:1;min-width:0;font-size:11.5px;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
+.dlg footer .fstatus.bad{color:var(--err)}
+.dlg footer .btn:disabled{opacity:.45;cursor:not-allowed}
+.dlg footer .btn:disabled:hover{border-color:var(--border2);color:inherit}
+
+/* The dialog's own tab strip sits between the header and the body, so its
+ * bottom border would double up with the body's top padding. */
+.dlg>.tabs{border-bottom:1px solid var(--border)}
+.dlg>.tabs>.tab{padding:6px 12px}
+
+/* ---------- selected result row ---------- */
+/* The row the map's ring is on. Without it, scrolling the table loses the
+ * connection between the highlighted point and the number. */
+#resulttable tbody tr{cursor:pointer}
+#resulttable tbody tr:hover{background:var(--panel2)}
+#resulttable tbody tr.sel{background:var(--accent-bg);color:var(--accent)}
+#resulttable tbody tr.bad td{color:var(--err)}
+#resulttable tbody tr.sel.bad td{color:var(--err)}
+
+/* ---------- drag & drop ---------- */
+#dropzone{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--accent-bg) 82%,transparent);
+  border:2px dashed var(--accent);font-size:14px;color:var(--accent);pointer-events:none}
+#dropzone.on{display:flex}
+
+/* ---------- transient message ---------- */
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:250;
+  background:var(--panel);border:1px solid var(--border2);border-radius:8px;
+  padding:8px 16px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.22);
+  opacity:0;transition:opacity .16s ease;pointer-events:none;max-width:70vw}
+#toast.on{opacity:1}
+#toast.err{border-color:var(--err);color:var(--err)}
+#toast.ok{border-color:var(--ok);color:var(--ok)}
+
+/* ---------- tooltip ---------- */
+/* The prototype's `#tip` has no positioning rule of its own -- the prototype
+ * positions it from script. Keeping it out of the layout flow matters: a
+ * `display:none` tooltip that a rule accidentally un-hides would otherwise
+ * shift the whole grid by its height. */
+#tip{white-space:pre-line}
+
+/* ---------- progress rows ---------- */
+#progress .prog .bar>i{transition:width .2s ease}
+#progress .empty{padding:8px 10px}
+
+/* ---------- timeline without a sequence ---------- */
+.tl .track.empty-track{opacity:.4}
+
+/* --- the startup mode picker ------------------------------------------- */
+/*
+ * A modal over the whole window: the choice decides the shell, so it cannot be
+ * dismissed by clicking away. Two cards rather than a dropdown, because the
+ * difference between them (one camera or two, calibrate or not) is the thing
+ * worth reading before choosing.
+ */
+#modepick {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#modepick .modebox {
+  width: min(620px, 86vw);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+#modepick h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#modepick p {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+#modepick .modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+#modepick .modes button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 16px 16px 14px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--fg);
+}
+
+#modepick .modes button:hover {
+  border-color: var(--accent);
+}
+
+#modepick .modes b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#modepick .modes span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#modepick .hint {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+}
+
+/* ---------- the pair-list dialog ---------- */
+/* A dialog that shows a table needs its own shell: the mode picker's box is a
+   column of prose, and a list of forty poses in it would scroll the buttons off
+   the screen. */
+.pairdlg {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.pairdlg .pairbox {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 92vw);
+  max-height: min(760px, 88vh);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.pairdlg header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel2);
+}
+
+.pairdlg header .grip {
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.pairdlg h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.pairdlg header .x {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.pairdlg header .x:hover {
+  background: var(--hover, rgba(0, 0, 0, 0.06));
+  color: var(--fg);
+}
+
+.pairdlg .intro {
+  margin: 12px 16px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.pairdlg .fields {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.pairdlg .fields label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.pairdlg .fields label.wide {
+  flex: 1;
+}
+
+.pairdlg .fields input,
+.pairdlg .fields select {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--fg);
+}
+
+.pairdlg .fields label.wide input {
+  flex: 1;
+}
+
+.pairdlg .tablewrap {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  margin: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+}
+
+.pairdlg table.pairs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pairdlg table.pairs th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  background: var(--panel2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pairdlg table.pairs th.cam {
+  cursor: pointer;
+  border-left: 1px solid var(--border);
+}
+
+.pairdlg table.pairs th.cam span {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+
+.pairdlg table.pairs th.cam.filled span {
+  color: var(--fg);
+}
+
+.pairdlg table.pairs th.cam.muted {
+  cursor: default;
+  color: var(--dim);
+}
+
+.pairdlg table.pairs th.cam:hover:not(.muted) {
+  color: var(--accent);
+}
+
+.pairdlg table.pairs th.idx,
+.pairdlg table.pairs td.idx {
+  width: 42px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.pairdlg table.pairs th.st,
+.pairdlg table.pairs td.st {
+  width: 56px;
+  text-align: center;
+}
+
+.pairdlg table.pairs td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pairdlg table.pairs td.cam {
+  border-left: 1px solid var(--border);
+  max-width: 330px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pairdlg table.pairs tr.off td.cam,
+.pairdlg table.pairs tr.off td.idx {
+  color: var(--dim);
+}
+
+.pairdlg table.pairs tbody tr:nth-child(even) {
+  background: var(--panel2);
+}
+
+.pairdlg .emptypair {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* `display:flex` above is a class rule and outranks the user agent's
+ * `[hidden]{display:none}`, so the placeholder stayed painted over a table full
+ * of rows. The attribute is what `render()` sets; this makes it mean what it
+ * says. */
+.pairdlg .emptypair[hidden]{display:none}
+
+.pairdlg footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.pairdlg footer .fstat {
+  flex: 1;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pairdlg footer .btn.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pairdlg footer .btn.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- the right dock's sections ---------- */
+.sec {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sec .sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.sec .kv {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.sec .kv b {
+  font-weight: 400;
+  color: var(--muted);
+  min-width: 54px;
+}
+
+.sec .kv i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* Paths are the one value worth truncating from the *front* -- the tail is the
+ * folder the user recognises. `direction:rtl` is how that is done, but it also
+ * hands every string to the bidi algorithm, and "0.812 px" then renders as
+ * "px 0.812". So it is scoped to the two path rows and nothing else. */
+.sec .kv.path i {
+  direction: rtl;
+  text-align: left;
+}
+
+.sec .btn.wide {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: center;
+}
+
+/* The one explanatory line under the stereo-pipeline section. It carries the
+ * architecture, not a tooltip: a reader who sees "参考态 一次 · 1 帧" above it
+ * needs to know what was paid once and what is paid per frame. */
+.sec .hint {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A number the user sets inside a key/value row. The row's `i` is already a
+ * tabular-numeral flex child, so the input only has to stop looking like a
+ * browser default and fill it. */
+.sec .kv i input {
+  width: 100%;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  text-align: right;
+}
+
+.sec .kv i input:focus {
+  outline: none;
+  border-color: var(--accent-line);
+}
+
+/* ---------- the calibration flags row inside the pair dialog ---------- */
+.pairdlg .flagrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 16px 10px;
+  padding: 8px 10px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.pairdlg .flagrow label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+/* ---------- the workflow segment ---------- */
+/* Two buttons that stay put while the strip behind them changes: the answer to
+   "which job am I in" has to be visible from anywhere in the toolbar. */
+#toolbar .tbwf {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel2);
+}
+
+#toolbar .tbwf .tb {
+  padding: 4px 10px 3px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+
+#toolbar .tbwf .tb.on {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- the board dialog ---------- */
+#boarddlg,
+#thrdlg {
+  position: fixed;
+  inset: 0;
+  z-index: 215;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.42);
+}
+
+#boarddlg .modebox,
+#thrdlg .modebox {
+  width: min(520px, 90vw);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+#boarddlg h2,
+#thrdlg h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#boarddlg p,
+#thrdlg p {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+#boarddlg .check,
+#thrdlg .check {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12.5px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+#boarddlg .check span,
+#thrdlg .check span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+#boarddlg .grid,
+#thrdlg .grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+#boarddlg .grid.off label:not(:last-child),
+#thrdlg .grid.off label:not(:last-child) {
+  opacity: 0.5;
+}
+
+#boarddlg .grid label,
+#thrdlg .grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* A field that is the only one in the grid: spanning both columns keeps it from
+ * looking like half a form. */
+#thrdlg .grid label.wide {
+  grid-column: 1 / -1;
+}
+
+#boarddlg .grid input,
+#thrdlg .grid input,
+#boarddlg .grid select,
+#thrdlg .grid select {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--fg);
+}
+
+#boarddlg .hint,
+#thrdlg .hint {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+}
+
+#boarddlg footer,
+#thrdlg footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* The cloud's colouring variable, in the result viewport's header. Small and
+   quiet: it is a property of the view, not a primary control. */
+#vp-result .vphead select#cloud-var {
+  margin-left: 8px;
+  font: inherit;
+  font-size: 10.5px;
+  padding: 1px 4px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+#vp-result .vphead select#cloud-var:hover { color: var(--fg); }
+
+/* The header's close button. Positioned, not floated: the header is a flex-free
+   block, so a floated button would sit under the title on a narrow window. */
+.dlg>header{position:relative;padding-right:44px}
+.dlg>header .x{position:absolute;top:8px;right:10px;width:26px;height:26px;display:flex;
+  align-items:center;justify-content:center;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer}
+.dlg>header .x:hover{border-color:var(--border2);color:var(--fg)}

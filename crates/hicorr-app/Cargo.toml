@@ -1,0 +1,76 @@
+[package]
+name = "hicorr-app"
+version.workspace = true
+edition.workspace = true
+# Not `rust-version.workspace = true`. The workspace floor is 1.75 because the
+# numerical crates really do build there; Tauri 2.12 declares 1.90, and Cargo
+# resolves a member's own floor, not the workspace's. Inheriting 1.75 here would
+# be a promise this crate cannot keep.
+rust-version = "1.90"
+license.workspace = true
+description = "Tauri desktop front end for hicorr: 2D / 3D-stereo / volumetric digital image correlation"
+
+[[bin]]
+name = "hicorr-app"
+path = "src/main.rs"
+
+[build-dependencies]
+# Generates the context the `tauri::generate_context!` macro reads, and embeds
+# the Windows icon resource. Runs before `src/main.rs` compiles, so a missing
+# `tauri.conf.json` or `.ico` fails the build with a message about the file
+# rather than a macro-expansion error nobody can read.
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# `wry` (the WebView2 binding) is a default feature: without it `tauri` builds a
+# window manager and no web view, which compiles and then shows nothing.
+tauri = { version = "2", features = [] }
+# Native file pickers. Reached through `tauri-plugin-dialog` rather than `rfd`
+# directly so that the picker runs on the same thread the window does -- `rfd`'s
+# own synchronous API blocks the event loop on Windows and the dialog appears
+# behind the window.
+tauri-plugin-dialog = "2"
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# The frame decoder and the image type are the workspace's, not this crate's.
+# A viewport that decoded with its own copy of `image` could show a frame the
+# correlator would read differently -- the one bug this layout makes impossible.
+hicorr-core = { workspace = true }
+hicorr-io = { workspace = true }
+# Only for `Dic2DPlan::default()`, which `plan_defaults` serialises so the
+# 计算参数 panel echoes the correlator's own numbers instead of a hand-kept copy.
+# `sift` is on because the 初值猜测 = SIFT option has to actually run SIFT: a
+# label that selects an option which then refuses is worse than no option.
+hicorr = { path = "../hicorr", features = ["serde", "sift", "stereo"] }
+# The project file: `project.json` + `calculation.json` + the subdirectory
+# layout. `hicorr-project` owns that schema and the atomic write, so this crate
+# does not hold a second copy of either.
+hicorr-project = { workspace = true }
+
+# `frame_png` hands the web view PNG rather than raw pixels: the browser's
+# decoder is already in the loop, and base64 of a PNG is a third the size of
+# base64 of the buffer it came from.
+# `tiff` as well as `png`: the cloud map's save dialog offers both, and a
+# filter that lists a format the build cannot write is a promise it breaks.
+image = { workspace = true, features = ["png", "tiff"] }
+base64 = "0.22"
+# Calibration detection is one independent job per pose, and a pose costs a
+# quarter of a second: without this a 47-pose folder uses one core of thirty-two.
+rayon = { workspace = true }
+
+[features]
+default = []
+# The CUDA back end. Off by default: it pulls in `cudarc`, and a desktop app
+# that must build on a machine without a driver should not require one. With it
+# on, `AppInfo.gpu` reports whether a device is actually present, and the front
+# end offers 计算设备.
+gpu = ["hicorr/gpu"]
+
+[dev-dependencies]
+# The gate below is "the number in the table is the displacement in the image".
+# `testutil` is where the synthesised speckle and the exact sub-pixel
+# translation live -- a feature rather than a `#[cfg(test)]` module precisely so
+# that another crate's tests can use it.
+hicorr-dic = { workspace = true, features = ["testutil"] }

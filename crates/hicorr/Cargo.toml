@@ -1,0 +1,61 @@
+[package]
+name = "hicorr"
+description = "High-performance Rust implementation of 2D / 3D-stereo / volumetric digital image correlation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["stereo", "sift"]
+# Re-exports `hicorr-stereo`, and forwards to `hicorr-io` so that
+# `IO2D::load_calibration` can hand back ready-made `Calibration` values.
+# Turn it off for a minimal 2D-only build: a 2D DIC page has no camera pair to
+# calibrate, and this crate is the only thing keeping the calibration and
+# epipolar stack in its dependency graph.
+stereo = ["dep:hicorr-stereo", "hicorr-io/stereo"]
+# Re-exports `hicorr-sift`, the keypoint/matching front end.
+#
+# The pipeline itself does not need it: `InitialGuess::Feature` consumes
+# keypoints the caller has already matched (see `Dic2DPlan::feature_keypoints`),
+# and the matcher lives in `hicorr-dic`. So a caller who supplies its own
+# correspondences -- or never uses the feature path at all, as a browser page
+# driving FFT-CC does not -- can drop it.
+sift = ["dep:hicorr-sift"]
+# Enables the CUDA-backed stages. Off by default: it pulls in `cudarc`, which is
+# a large dependency and requires a driver at run time. A build without it has no
+# device code in it at all, so a caller who does not want one does not pay for
+# one.
+gpu = ["dep:hicorr-gpu"]
+# `Serialize`/`Deserialize` on the parameter types: the three plans, the enums
+# they are built from, and the strain settings. Off by default -- see
+# `hicorr-core`'s feature of the same name.
+serde = ["dep:serde", "hicorr-core/serde", "hicorr-dic/serde"]
+
+[dependencies]
+hicorr-core = { workspace = true }
+hicorr-dic = { workspace = true }
+hicorr-global = { workspace = true }
+hicorr-io = { workspace = true, default-features = false }
+hicorr-stereo = { workspace = true, optional = true }
+hicorr-sift = { workspace = true, optional = true }
+hicorr-gpu = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+web-time = { workspace = true }
+
+[dev-dependencies]
+# `serde_json` only for the round-trip tests behind the `serde` feature: a
+# hand-written `Serialize` is exactly the kind of thing that looks right and
+# writes the wrong string, and the only way to catch that is to read it back.
+serde_json = { workspace = true }
+# `testutil` gives the pipeline tests speckle images with a known sub-pixel
+# shift, so a test measures the algorithm rather than the fixture.
+hicorr-dic = { workspace = true, features = ["testutil"] }
+# And this one gives the stereo tests a *scene*: a speckled surface whose 3D
+# position is known, rendered through a calibrated pair.  A stereo pipeline's
+# answer is a displacement in millimetres and no photograph can say whether it
+# is right, so the fixture has to be geometry rather than an image.
+hicorr-stereo = { workspace = true, features = ["testutil"] }

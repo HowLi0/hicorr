@@ -1,0 +1,39 @@
+# hicorr build configuration.
+#
+# `target-cpu=native` lets LLVM emit AVX2/FMA for the auto-vectorised kernels.
+# The hand-written SIMD kernels in `hicorr-core::simd` use runtime feature
+# detection and therefore stay correct (and reasonably fast) even when this
+# flag is absent -- useful for CI, cross-compilation and WASM builds.
+#
+# If you need to ship binaries that run on older CPUs, delete this file (or set
+# RUSTFLAGS="-C target-cpu=x86-64-v2") and the library still works.
+[build]
+rustflags = ["-C", "target-cpu=native"]
+
+# ...except when the target is not the host.
+#
+# A target-specific `rustflags` list replaces `build.rustflags` rather than
+# extending it, so this clears the flag for WebAssembly. `target-cpu=native`
+# resolves to the *host's* CPU name, and LLVM's WebAssembly backend has no idea
+# what a `znver4` or an `apple-m1` is: at best the flag is ignored, at worst the
+# build fails, and either way the artifact depends on which machine happened to
+# produce it. A `.wasm` that builds here and not on a colleague's laptop is not
+# worth the 2% the flag might buy.
+#
+# `+reference-types` is set explicitly, and it is not optional: `wasm-bindgen`
+# compiles its `externref` runtime -- which defines the `__externref_table_alloc`
+# symbol the CLI needs to finish the module -- only when the target's feature
+# list contains it (`wasm-bindgen`'s `build.rs`, `wbg_reference_types`). Leaving
+# it to the target default means the build depends on the rustc version: it is
+# on in some, off in others, and `cargo`'s own view of the enabled features does
+# not always match `rustc --print cfg`. Naming it here costs nothing and turns
+# "failed to find the `__wbindgen_externref_table_alloc` function" -- which is
+# the error you get when it is missing, and which says nothing about the cause --
+# into a build that works.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+reference-types"]
+
+[alias]
+# Convenience aliases used throughout the docs.
+bench-all = "bench --workspace --all-features"
+t = "test --workspace --release"

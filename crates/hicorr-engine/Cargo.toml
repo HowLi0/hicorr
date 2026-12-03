@@ -1,0 +1,40 @@
+[package]
+name = "hicorr-engine"
+description = "Real-time orchestration for hicorr: ROI, seeding, frame budget and the acquisition-to-compute loop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+# The CUDA path.  Off by default because it pulls in `cudarc`, which is large
+# and needs a driver at run time; a build without it still runs the whole
+# engine, on the CPU, so the engine's behaviour is testable on a machine with
+# no usable device.
+gpu = ["hicorr/gpu", "dep:hicorr-gpu"]
+# `Serialize`/`Deserialize` on the policy types a dialog edits. Off by default --
+# see `hicorr-core`'s feature of the same name. Note that it does *not* switch
+# on `hicorr`'s own `serde`: the engine serialises `Seeding`, not a plan.
+serde = ["dep:serde", "hicorr-core/serde"]
+
+[dependencies]
+hicorr = { path = "../hicorr" }
+hicorr-core = { workspace = true }
+hicorr-acq = { path = "../hicorr-acq" }
+thiserror = { workspace = true }
+serde = { workspace = true, optional = true }
+
+[dependencies.hicorr-gpu]
+workspace = true
+optional = true
+
+[dev-dependencies]
+# The engine's tests need image pairs with a *known* shift, so that a failure
+# is the engine's fault and not the fixture's.
+hicorr-dic = { workspace = true, features = ["testutil"] }
+# Only for the round-trip tests behind the `serde` feature -- see `hicorr-dic`.
+serde_json = { workspace = true }

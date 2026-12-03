@@ -1,0 +1,29 @@
+[package]
+name = "hicorr-stereo"
+description = "Camera calibration, stereovision and epipolar search for 3D/stereo DIC"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hicorr-core = { workspace = true }
+hicorr-dic = { workspace = true }
+rayon = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+# Synthetic scenes for the stereo tests: a speckled surface and the two
+# renderings of it.  Off by default, because it is only ever wanted by a test
+# and it forwards to `hicorr-dic/testutil` for the pattern generator.
+#
+# A caller outside this crate needs it on: the `hicorr` pipeline's tests render
+# their fixture through this module, and a fixture each crate keeps to itself is
+# a fixture that can disagree with the one the other crate measured against.
+testutil = ["hicorr-dic/testutil"]
+
+[dev-dependencies]
+# `testutil` gives the tests the same synthetic speckle patterns and sub-pixel
+# translations the DIC crate's own tests use.
+hicorr-dic = { workspace = true, features = ["testutil"] }

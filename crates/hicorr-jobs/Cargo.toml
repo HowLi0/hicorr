@@ -1,0 +1,18 @@
+[package]
+name = "hicorr-jobs"
+description = "Long-running work off the UI thread: progress, cancellation, results"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+# `std::time::Instant::now()` panics on `wasm32-unknown-unknown`; this is the
+# same type everywhere else.  A job layer that could not be compiled for a
+# browser build would force the estimate timing out of the job and into the
+# caller, which is where it does not belong.
+web-time = { workspace = true }

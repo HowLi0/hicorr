@@ -1,0 +1,40 @@
+[package]
+name = "hicorr-gpu"
+description = "Optional CUDA acceleration for hicorr, with a graceful fall back to the CPU path"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hicorr-core = { workspace = true }
+hicorr-dic = { workspace = true }
+thiserror = { workspace = true }
+
+# `dynamic-loading` is deliberately implied rather than `dynamic-linking`: it
+# makes the crate *build* on a machine with no CUDA toolkit installed and fail
+# only when a caller actually asks for a device.  A build-time link would turn
+# "this laptop has no GPU" into "this crate does not compile", which is exactly
+# the wrong trade for an optional accelerator.
+cudarc = { version = "0.19", features = [
+    "driver",
+    "nvrtc",
+    "cufft",
+    "cuda-12090",
+], optional = true }
+
+[features]
+default = ["cuda"]
+# The device back end.  Without it the crate compiles to a stub that reports
+# `GpuUnavailable`, so downstream code needs no `cfg` of its own.
+cuda = ["dep:cudarc"]
+
+[dev-dependencies]
+# Only so the benchmark can time the CPU path the way the library actually
+# drives it -- in parallel across POIs -- rather than in a serial loop nobody
+# uses.
+rayon = { workspace = true }
+# Synthetic speckle pairs with a known sub-pixel shift, so a test measures the
+# kernels rather than the fixture. The feature is off for a release build.
+hicorr-dic = { workspace = true, features = ["testutil"] }

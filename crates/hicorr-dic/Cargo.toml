@@ -1,0 +1,33 @@
+[package]
+name = "hicorr-dic"
+description = "DIC / DVC algorithms (IC-GN, FA-GN, IC-LM, FFT-CC, feature-guided affine, strain)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Exposes the `testutil` module -- synthetic speckle patterns, sub-pixel
+# translations and affine warps -- to downstream crates.  It is always available
+# to this crate's own tests; the feature is for dependents (and for anyone
+# writing integration tests against their own pipeline) that want the same
+# fixtures.  Off by default so a release build carries no test scaffolding.
+testutil = []
+# `Serialize`/`Deserialize` on the parameter enums a dialog edits. Off by
+# default -- see `hicorr-core`'s feature of the same name.
+serde = ["dep:serde", "hicorr-core/serde"]
+
+[dependencies]
+hicorr-core = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true, optional = true }
+thiserror = { workspace = true }
+rustfft = { workspace = true }
+realfft = { workspace = true }
+
+[dev-dependencies]
+# Only for the round-trip tests behind the `serde` feature: a hand-written
+# `Serialize` is exactly the kind of thing that looks right and writes the wrong
+# string, and the only way to catch that is to read it back.
+serde_json = { workspace = true }

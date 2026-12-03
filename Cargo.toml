@@ -1,0 +1,100 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hicorr-core",
+    "crates/hicorr-dic",
+    "crates/hicorr-global",
+    "crates/hicorr-io",
+    "crates/hicorr-stereo",
+    "crates/hicorr-sift",
+    "crates/hicorr-gpu",
+    "crates/hicorr",
+    "crates/hicorr-cli",
+    "crates/hicorr-acq",
+    "crates/hicorr-engine",
+    "crates/hicorr-project",
+    "crates/hicorr-jobs",
+    "crates/hicorr-app",
+]
+# `crates/hicorr-wasm` was listed here until 2026-09-21, but the directory does
+# not exist -- the member entry alone made `cargo` refuse to load the whole
+# manifest, so nothing in the workspace built.  A browser front end is still a
+# wanted target (`.cargo/config.toml` keeps the wasm32 rustflags for it), and
+# the line comes back the day the crate does.
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MPL-2.0"
+repository = "https://github.com/hicorr/hicorr"
+description = "High-performance Rust implementation of 2D / 3D-stereo / volumetric digital image correlation"
+keywords = ["dic", "dvc", "correlation", "strain", "speckle"]
+categories = ["science", "computer-vision"]
+
+[workspace.dependencies]
+hicorr-core = { path = "crates/hicorr-core", version = "0.1.0" }
+hicorr-dic = { path = "crates/hicorr-dic", version = "0.1.0" }
+hicorr-global = { path = "crates/hicorr-global", version = "0.1.0" }
+# `default-features = false` is declared here, not only at the use site, because
+# Cargo ignores a member's `default-features` unless the workspace table also
+# says something about it. Declaring it here makes `hicorr-io`'s default
+# (`stereo`, which pulls in the whole calibration stack) opt-in: the facade
+# enables it through its own `stereo` feature, and a build that wants a minimal
+# 2D-only dependency graph -- the WASM build, for one -- simply does not.
+hicorr-io = { path = "crates/hicorr-io", version = "0.1.0", default-features = false }
+hicorr-stereo = { path = "crates/hicorr-stereo", version = "0.1.0" }
+hicorr-sift = { path = "crates/hicorr-sift", version = "0.1.0" }
+hicorr-gpu = { path = "crates/hicorr-gpu", version = "0.1.0" }
+hicorr-project = { path = "crates/hicorr-project", version = "0.1.0" }
+hicorr-jobs = { path = "crates/hicorr-jobs", version = "0.1.0" }
+
+rayon = "1.10"
+thiserror = "2.0"
+rustfft = "6.2"
+realfft = "3.3"
+image = { version = "0.25", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# `std::time::Instant::now()` panics on `wasm32-unknown-unknown`, where there is
+# no clock for std to read. `web-time` is a drop-in replacement: `std`'s type on
+# every native target, and a `performance.now()`-backed one in a browser. Only
+# the facade's pipeline needs it, but it is declared here so the wasm build and
+# the native build cannot end up on different versions of the clock.
+web-time = "1.1"
+# Only the CLI depends on this; no library crate does.
+clap = { version = "4.5", features = ["derive"] }
+# D-020's 压缩 checkbox writes `.csv.gz`. `hicorr-io` deliberately writes through
+# a generic `W: Write`, so the only thing needed is an encoder to hand it -- no
+# new I/O API. Already in the graph through `image`, so this adds no new code to
+# build.
+flate2 = "1.1"
+
+# --- Performance profiles -------------------------------------------------
+# The library is designed to be built with `-C target-cpu=native` (see
+# .cargo/config.toml).  Even without it, LTO + a single codegen unit recovers
+# most of the cross-crate inlining that the hot kernels depend on.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+overflow-checks = false
+debug-assertions = false
+
+# `cargo bench` / `cargo test --release` use this profile.  Note that Cargo
+# always forces `panic = "unwind"` for the test and bench profiles -- the
+# harness needs it -- so setting `panic` here would be a warning, not an
+# override.  That is also why `panic = "abort"` in the release profile does not
+# leak into `cargo test --release`.
+[profile.bench]
+inherits = "release"
+strip = "none"
+
+# Fast enough to be usable, slow enough to catch index bugs.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

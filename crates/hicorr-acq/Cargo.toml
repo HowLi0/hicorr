@@ -1,0 +1,22 @@
+[package]
+name = "hicorr-acq"
+description = "Frame acquisition for hicorr: sources, a pre-allocated buffer pool and a bounded ring buffer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+# The GenICam/GenTL back end.  Off by default, and not because it is large: a
+# GenTL producer is a `.cti` file that has to be present on the machine, so a
+# build that turns this on without one is a build whose capture path can only
+# fail.  Leaving it off keeps `GenTlSource::open` compiling and returning
+# `Unsupported`, which is a message a user can act on.
+gentl = []
+
+[dependencies]
+thiserror = { workspace = true }

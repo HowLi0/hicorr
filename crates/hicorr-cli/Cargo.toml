@@ -1,0 +1,47 @@
+[package]
+name = "hicorr-cli"
+description = "Command line front-end for hicorr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "hicorr_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hicorr"
+path = "src/main.rs"
+# The binary shares its name with the facade crate, so documenting both would
+# collide on `target/doc/hicorr/index.html`.
+doc = false
+
+[dependencies]
+hicorr = { path = "../hicorr", features = ["serde"] }
+# `--plan` / `--print-plan`: the plan is the `Dic2DPlan` the library already
+# serialises, so a script can capture one and replay it without a second schema.
+serde_json = { workspace = true }
+hicorr-core = { workspace = true }
+hicorr-dic = { workspace = true }
+hicorr-io = { workspace = true }
+hicorr-stereo = { workspace = true }
+rayon = { workspace = true }
+clap = { workspace = true }
+
+# `cudarc` is a large dependency and needs a driver at run time, so it is
+# opt-in. Without it `--gpu` still parses -- the flag is part of the interface
+# either way -- and reports that the binary has no device code rather than
+# quietly running on the CPU.
+[features]
+gpu = ["hicorr/gpu", "dep:hicorr-gpu"]
+
+[dependencies.hicorr-gpu]
+workspace = true
+optional = true
+
+[dev-dependencies]
+# The end-to-end tests synthesise speckle images with a known shift, so that a
+# failure is the CLI's fault and not the fixture's.
+hicorr-dic = { workspace = true, features = ["testutil"] }

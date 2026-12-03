@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Everything the hicorr window needs: its own commands plus the native file pickers.",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:window:allow-close", "dialog:default"]
+}

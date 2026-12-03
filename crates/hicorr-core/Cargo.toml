@@ -1,0 +1,22 @@
+[package]
+name = "hicorr-core"
+description = "Core data structures, interpolation and numerical kernels for hicorr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# `Serialize`/`Deserialize` on the geometry types, so that a parameter set
+# naming them can be written to a project file. Off by default: a crate that
+# only correlates images has no reason to carry a serialisation framework.
+serde = ["dep:serde"]
+
+[dependencies]
+rayon = { workspace = true }
+serde = { workspace = true, optional = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+approx = "0.5"
